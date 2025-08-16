@@ -23,7 +23,7 @@ import { useUser } from '@clerk/clerk-expo';
 
 export default function CreateEditAgentScreen() {
     const router = useRouter();
-    const user = useUser();
+    const {user} = useUser();
     const { editAgentId } = useLocalSearchParams();
     const isEditing = !!editAgentId;
 
@@ -85,7 +85,8 @@ export default function CreateEditAgentScreen() {
                 isPublished: false
             };
 
-            await LocalStorageService.saveAgent(agent, user?.primaryEmailAddress?.emailAddress);
+            const agentSaved = await LocalStorageService.saveAgent(agent, user?.primaryEmailAddress?.emailAddress);
+            console.log('Agent saved:', agentSaved);
 
             if (Platform.OS !== 'web') {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

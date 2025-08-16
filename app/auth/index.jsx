@@ -10,6 +10,8 @@ import {
   Linking,
 } from "react-native";
 import React, { useCallback, useEffect } from "react";
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from "expo-web-browser";
 import * as AuthSession from "expo-auth-session";
 import { useSSO } from "@clerk/clerk-expo";
@@ -84,73 +86,95 @@ const LoginScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.logoContainer}>
-        <Image
-          style={styles.image}
-          source={require("../../assets/images/logo.png")}
-        />
-        <Text style={styles.companyName}>Hotfoot AI</Text>
-      </View>
-      <Text style={styles.title}>Let's Get Started!</Text>
-      <Text style={styles.subtitle}>Your Passport to Adventure Awaits</Text>
-      <View>
-        <TouchableOpacity style={styles.button} onPress={onPressGoogle}>
-          <Image
-            source={require("../../assets/images/google-icon.png")}
-            style={styles.icon}
-          />
-          <View style={styles.content}>
-            <Text style={styles.text}>Continue with Google</Text>
+      <LinearGradient
+        colors={["#0A0A0A", "#1A1A1A", "#0A0A0A"]}
+        style={StyleSheet.absoluteFill}
+      />
+      
+      <View style={styles.content}>
+        <View style={styles.logoContainer}>
+          <View style={styles.logoWrapper}>
+            <Image
+              style={styles.image}
+              source={require("../../assets/images/adaptive-icon-white.png")}
+            />
           </View>
-        </TouchableOpacity>
+          <Text style={styles.companyName}>Hotfoot AI</Text>
+        </View>
+
+        <View style={styles.headerContainer}>
+          <Text style={styles.title}>Let's Get Started!</Text>
+          <Text style={styles.subtitle}>Your Passport to Adventure Awaits</Text>
+        </View>
+
+        <View style={styles.buttonsContainer}>
+          <TouchableOpacity 
+            style={styles.button} 
+            onPress={onPressGoogle}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={require("../../assets/images/google-icon.png")}
+              style={styles.icon}
+            />
+            <Text style={styles.buttonText}>Continue with Google</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.button} 
+            onPress={onPressApple}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={require("../../assets/images/apple-icon.png")}
+              style={styles.icon}
+            />
+            <Text style={styles.buttonText}>Continue with Apple</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.button} 
+            onPress={onPressMicrosoft}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={require("../../assets/images/microsoft-icon.png")}
+              style={styles.icon}
+            />
+            <Text style={styles.buttonText}>Continue with Microsoft</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.button} 
+            onPress={onPressSlack}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={require("../../assets/images/slack-icon.png")}
+              style={styles.icon}
+            />
+            <Text style={styles.buttonText}>Continue with Slack</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-      <View>
-        <TouchableOpacity style={styles.button} onPress={onPressApple}>
-          <Image
-            source={require("../../assets/images/apple-icon.png")}
-            style={styles.icon}
-          />
-          <View style={styles.content}>
-            <Text style={styles.text}>Continue with Apple</Text>
-          </View>
+
+      <View style={styles.footer}>
+        <TouchableOpacity 
+          onPress={() => Linking.openURL("https://www.hotfoot.ai/privacy-policy")}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.footerText}>Privacy Policy</Text>
         </TouchableOpacity>
-      </View>
-      <View>
-        <TouchableOpacity style={styles.button} onPress={onPressMicrosoft}>
-          <Image
-            source={require("../../assets/images/microsoft-icon.png")}
-            style={styles.icon}
-          />
-          <View style={styles.content}>
-            <Text style={styles.text}>Continue with Microsoft</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
-      <View>
-        <TouchableOpacity style={styles.button} onPress={onPressSlack}>
-          <Image
-            source={require("../../assets/images/slack-icon.png")}
-            style={styles.icon}
-          />
-          <View style={styles.content}>
-            <Text style={styles.text}>Continue with Slack</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
-      <View
-        className={`${
-          Platform.OS === "ios" ? "flex" : "absolute"
-        } bottom-5 flex flex-row gap-x-2 pt-20`}
-      >
-        <TouchableOpacity onPress={() => Linking.openURL("https://www.hotfoot.ai/privacy-policy")}>
-          <Text className="text-sm text-gray-500">Privacy Policy</Text>
-        </TouchableOpacity>
-        <Text className="text-gray-500">{"•"}</Text>
-        <TouchableOpacity onPress={() => Linking.openURL("https://www.hotfoot.ai/terms-of-service")}>
-          <Text className="text-sm text-gray-500">Terms of Service</Text>
+        <Text style={styles.footerSeparator}>•</Text>
+        <TouchableOpacity 
+          onPress={() => Linking.openURL("https://www.hotfoot.ai/terms-of-service")}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.footerText}>Terms of Service</Text>
         </TouchableOpacity>
       </View>
 
+      <StatusBar style="light" />
     </SafeAreaView>
   );
 };
@@ -158,63 +182,107 @@ const LoginScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#0A0A0A",
+  },
+  content: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "white",
+    paddingHorizontal: 20,
   },
   logoContainer: {
     alignItems: "center",
     marginBottom: 40,
   },
+  logoWrapper: {
+    width: 80,
+    height: 80,
+    borderRadius: 70,
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.12)",
+  },
   image: {
-    height: 120,
-    width: 120,
+    height: 80,
+    width: 80,
   },
   companyName: {
-    fontSize: 28,
+    fontFamily: "Inter-Bold",
+    fontSize: 25,
     fontWeight: "700",
-    color: "#111",
+    color: "#FFFFFF",
     letterSpacing: 0.5,
   },
+  headerContainer: {
+    alignItems: "center",
+    marginBottom: 50,
+  },
   title: {
+    fontFamily: "Inter-SemiBold",
     fontSize: 22,
-    color: "black",
-    fontWeight: 600,
-    marginBottom: 4,
+    color: "#FFFFFF",
+    fontWeight: "600",
+    marginBottom: 8,
+    textAlign: "center",
   },
   subtitle: {
-    fontSize: 15,
-    color: "black",
-    fontWeight: 200,
-    marginBottom: 50,
+    fontFamily: "Inter-Regular",
+    fontSize: 14,
+    color: "#999999",
+    fontWeight: "400",
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  buttonsContainer: {
+    width: "100%",
+    maxWidth: 350,
   },
   button: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    textAlign: "center",
-    backgroundColor: "#fff",
-    borderColor: "#e9e9e9",
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    borderColor: "rgba(255, 255, 255, 0.12)",
     borderWidth: 1,
-    borderRadius: 50,
-    paddingVertical: 15,
-    width: 330,
-    marginVertical: 10,
-  },
-  content: {
-    flexDirection: "row",
-    alignItems: "center",
+    borderRadius: 16,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    marginVertical: 8,
+    position: "relative",
   },
   icon: {
-    width: 20,
-    height: 20,
+    width: 24,
+    height: 24,
     position: "absolute",
     left: 20,
   },
-  text: {
+  buttonText: {
+    fontFamily: "Inter-SemiBold",
     fontSize: 16,
-    color: "#555",
-    fontWeight: "bold",
+    color: "#FFFFFF",
+    fontWeight: "600",
+  },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingBottom: Platform.OS === "ios" ? 34 : 20,
+    paddingTop: 20,
+    paddingHorizontal: 20,
+  },
+  footerText: {
+    fontFamily: "Inter-Regular",
+    fontSize: 14,
+    color: "#666666",
+  },
+  footerSeparator: {
+    fontFamily: "Inter-Regular",
+    fontSize: 14,
+    color: "#666666",
+    marginHorizontal: 12,
   },
 });
 

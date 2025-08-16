@@ -165,7 +165,7 @@ export default function AgentDetailsScreen() {
 
         router.push({
             pathname: '/agents/create',
-            params: { editAgentId: agent.id }
+            params: { editAgentId: agentId }
         });
     };
 

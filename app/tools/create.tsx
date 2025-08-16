@@ -26,7 +26,7 @@ const PARAMETER_TYPES = ['string', 'number', 'boolean', 'object', 'array'] as co
 
 export default function CreateEditToolScreen() {
     const router = useRouter();
-    const user = useUser();
+    const {user} = useUser();
     const { editToolId } = useLocalSearchParams();
     const isEditing = !!editToolId;
 

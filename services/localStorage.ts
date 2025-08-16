@@ -53,11 +53,13 @@
         }
         
         await AsyncStorage.setItem(AGENTS_KEY, JSON.stringify(agents));
+        
         return;
       }
 
       const userKey = this.getUserKey(AGENTS_KEY, userEmail);
       const agents = await this.getInstalledAgents(userEmail);
+      console.log('Saving agent:', agents, 'to user:', userEmail);
       const existingIndex = agents.findIndex(a => a.id === agent.id);
       
       if (existingIndex >= 0) {

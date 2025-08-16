@@ -687,7 +687,7 @@ LOCAL OPERATION:
                         </View>
 
                         {/* Voice Button */}
-                        {micPermissionGranted && (
+                        {/* {micPermissionGranted && (
                             <View style={styles.voiceButtonContainer}>
                                 <ConvAiComponent
                                     ref={convAiRef}
@@ -701,7 +701,7 @@ LOCAL OPERATION:
                                     requestMicrophonePermission={requestMicrophonePermissionAgain}
                                 />
                             </View>
-                        )}
+                        )} */}
                     </View>
                 </Animated.View>
             </KeyboardAvoidingView>
