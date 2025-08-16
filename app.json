@@ -1,31 +1,28 @@
 {
   "expo": {
-    "name": "elevenlabs-conversational-ai-expo-react-native",
-    "owner": "parthgohil1999",
-    "slug": "elevenlabs-conversational-ai-expo-react-native",
-    "version": "1.0.0",
-    "scheme": "elevenlabs",
+    "name": "Hotfoot AI",
+    "slug": "hotfoot-ai",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "userInterfaceStyle": "light",
-    "newArchEnabled": true,
+    "scheme": "myapp",
+    "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/images/icon.png",
-      "resizeMode": "contain",
+      "image": "./assets/images/splash.png",
+      "resizeMode": "cover",
       "backgroundColor": "#ffffff"
     },
+    "newArchEnabled": true,
     "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.hotfoot.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "This app uses the microphone to record audio.",
-        "NSCameraUsageDescription": "This app uses the camera to record video.",
-        "NSLocationWhenInUseUsageDescription": "This app uses your location to provide personalized travel recommendations and currency conversion based on your country.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app uses your location to provide personalized travel recommendations and currency conversion based on your country.",
-        "NSLocationAlwaysUsageDescription": "This app uses your location to provide personalized travel recommendations and currency conversion based on your country.",
-        "ITSAppUsesNonExemptEncryption": false
-      },
-      "supportsTablet": false,
-      "bundleIdentifier": "com.hotfoot.elevenlabs-conversational-ai-expo-react-native",
-      "appleTeamId": "J52PUM363V"
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "fetch"
+        ],
+        "NSMicrophoneUsageDescription": "This app uses the microphone to record audio."
+      }
     },
     "android": {
       "permissions": [
@@ -35,24 +32,16 @@
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png",
+        "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.hotfoot.elevenlabsconversationalaiexporeactnative"
+      "softwareKeyboardLayoutMode": "pan",
+      "package": "ai.hotfoot.app"
     },
     "web": {
       "bundler": "metro",
       "output": "static",
       "favicon": "./assets/images/favicon.png"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "178eaa27-6144-454b-8e63-a6af3b6b3030"
-      }
-    },
-    "runtimeVersion": "1.1.1",
-    "updates": {
-      "url": "https://u.expo.dev/178eaa27-6144-454b-8e63-a6af3b6b3030"
     },
     "plugins": [
       "expo-router",
@@ -65,6 +54,19 @@
           "locationWhenInUsePermission": "This app uses your location to provide personalized travel recommendations and currency conversion based on your country."
         }
       ]
-    ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "ecbcdfe0-56cb-4c58-a349-f77cadce5f17"
+      }
+    },
+    "owner": "hotfoot-ai",
+    "jsEngine": "jsc"
   }
 }
