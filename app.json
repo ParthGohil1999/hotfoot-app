@@ -45,15 +45,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-web-browser",
-      [
-        "expo-location",
-        {
-          "locationAlwaysAndWhenInUsePermission": "This app uses your location to provide personalized travel recommendations and currency conversion based on your country.",
-          "locationAlwaysPermission": "This app uses your location to provide personalized travel recommendations and currency conversion based on your country.",
-          "locationWhenInUsePermission": "This app uses your location to provide personalized travel recommendations and currency conversion based on your country."
-        }
-      ]
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
