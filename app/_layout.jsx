@@ -32,7 +32,6 @@ export default function RootLayout() {
     <ClerkProvider tokenCache={tokenCache} publishableKey={process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY}>
 
       <Stack
-        // initialRouteName="onboarding/index"
         options={{ headerShown: false }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -44,19 +43,9 @@ export default function RootLayout() {
         <Stack.Screen name="agents/index" options={{ headerShown: false }} />
         <Stack.Screen name="agents/create" options={{ headerShown: false }} />
         <Stack.Screen name="agents/details" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="onboarding/index"
-          options={{ headerShown: false }}
-        />
+
         <Stack.Screen name="auth/index" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="preferences/travelPreferences"
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="preferences/personalTouch"
-          options={{ headerShown: false }}
-        />
+
         <Stack.Screen
           name="preferences/downloadModelsScreen"
           options={{ headerShown: false }}
