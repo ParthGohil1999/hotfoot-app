@@ -445,7 +445,7 @@ const DownloadModelsScreen = ({ onContinue, onBack }) => {
                         </View>
 
                         <View style={styles.modelInfo}>
-                            <Text style={styles.modelName}>{MODEL_CONFIG.displayName}</Text>
+                            <Text style={styles.modelName}>{MODEL_CONFIG?.displayName}</Text>
                             {modelExists && (
                                 <Text style={styles.modelStatus}>File: {existingModelName}</Text>
                             )}

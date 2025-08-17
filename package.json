@@ -1,7 +1,7 @@
 {
   "name": "hotfoot",
   "main": "expo-router/entry",
-  "version": "1.0.1",
+  "version": "1.1.2",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
@@ -9,6 +9,13 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint"
+  },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "listUnknownPackages": false
+      }
+    }
   },
   "dependencies": {
     "@clerk/clerk-expo": "^2.11.8",

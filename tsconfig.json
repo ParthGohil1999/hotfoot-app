@@ -4,7 +4,7 @@
     "strict": true,
     "allowJs": true,
     "noEmit": true,
-     "baseUrl": ".",
+    "baseUrl": ".",
     "types": [
       "nativewind/types"
     ],
@@ -24,6 +24,8 @@
     "app/hotel/[id].jsx",
     "components/travelersDropdown/TravelersDropdown.jsx",
     "app/store/trpiSearchZustandStore.tsx",
-    "components/datePickerModal/datePickerModal.tsx"
+    "components/datePickerModal/datePickerModal.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
   ]
 }
