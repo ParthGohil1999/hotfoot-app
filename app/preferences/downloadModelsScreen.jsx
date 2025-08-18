@@ -364,7 +364,7 @@ const DownloadModelsScreen = ({ onContinue, onBack }) => {
     const handleContinue = () => {
         if (modelExists) {
             // navigation.navigate('(tabs)/home', { screen: 'home' });
-            router.push('(tabs)/settings');
+            router.push('(tabs)/home');
         } else {
             downloadModel();
         }
