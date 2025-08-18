@@ -45,7 +45,17 @@
     },
     "plugins": [
       "expo-router",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "extraProguardRules": "-keep public class com.hotfoot.ai.** { *; }",
+            "allowBackup": false
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
