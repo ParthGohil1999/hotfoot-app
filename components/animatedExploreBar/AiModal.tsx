@@ -37,7 +37,7 @@ import Animated, {
 import { Sidebar } from '../../components/sidebar/Sidebar';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { BlurView } from "expo-blur";
-import { useNavigation } from 'expo-router';
+import { useRouter, useNavigation } from 'expo-router';
 import ConvAiComponent from "@/components/ConvAI/ConvAI";
 import { CactusAgent, CactusLM, initLlama, LlamaContext, Tools } from 'cactus-react-native';
 import RNFS from 'react-native-fs';
@@ -45,6 +45,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AgentSelectionDrawer } from '../../components/agentSelectionDrawer/agentSelectionDrawer';
 import { Agent, Tool } from '../../types/agents';
 import { LocalStorageService } from '../../services/localStorage';
+
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -57,6 +58,7 @@ export default function AiModal({ visible, micPermission }) {
     const [agentDrawerVisible, setAgentDrawerVisible] = useState(false);
     const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
     const navigation = useNavigation()
+    const router = useRouter();
 
     // Chat history management
     const {
@@ -303,7 +305,8 @@ export default function AiModal({ visible, micPermission }) {
     };
 
     const handleSettingsPress = () => {
-        navigation.navigate('(tabs)/settings');
+        // navigation.navigate('(tabs)/settings');
+        router.push('(tabs)/settings');
     };
 
     const handleAgentSelect = async (agent: Agent) => {

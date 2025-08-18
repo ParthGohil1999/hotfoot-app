@@ -20,7 +20,7 @@ import Animated, {
     withDelay,
     interpolate,
 } from 'react-native-reanimated';
-import { useNavigation } from 'expo-router';
+import { useRouter,useNavigation } from 'expo-router';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -38,6 +38,7 @@ const DownloadModelsScreen = ({ onContinue, onBack }) => {
     const [estimatedTimeRemaining, setEstimatedTimeRemaining] = useState(0);
     const scrollViewRef = useRef<ScrollView>(null);
     const navigation = useNavigation()
+    const router = useRouter();
 
     // Refs for download tracking
     const downloadTask = useRef(null);
@@ -362,7 +363,8 @@ const DownloadModelsScreen = ({ onContinue, onBack }) => {
 
     const handleContinue = () => {
         if (modelExists) {
-            navigation.navigate('(tabs)/home', { screen: 'home' });
+            // navigation.navigate('(tabs)/home', { screen: 'home' });
+            router.push('(tabs)/settings');
         } else {
             downloadModel();
         }
