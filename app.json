@@ -12,6 +12,7 @@
       "resizeMode": "cover",
       "backgroundColor": "#ffffff"
     },
+    "runtimeVersion": "1.1.1",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
@@ -43,17 +44,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-web-browser",
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "enableProguardInReleaseBuilds": true,
-            "extraProguardRules": "-keep public class com.hotfoot.ai.** { *; }",
-            "allowBackup": false
-          }
-        }
-      ]
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
