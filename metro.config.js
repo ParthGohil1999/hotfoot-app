@@ -5,7 +5,7 @@ const path = require('path');
 const config = getDefaultConfig(__dirname);
 
 config.resolver.sourceExts.push('cjs');
-config.resolver.unstable_enablePackageExports = false;
+// config.resolver.unstable_enablePackageExports = false;
 
 // Add alias resolution for the @ symbol
 config.resolver.alias = {

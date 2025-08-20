@@ -12,8 +12,8 @@
       "resizeMode": "cover",
       "backgroundColor": "#ffffff"
     },
-    "runtimeVersion": "1.1.1",
-    "newArchEnabled": true,
+    "runtimeVersion": "1.1.2",
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ai.hotfoot.app",
@@ -36,7 +36,8 @@
         "backgroundColor": "#ffffff"
       },
       "softwareKeyboardLayoutMode": "pan",
-      "package": "ai.hotfoot.app"
+      "package": "ai.hotfoot.app",
+      "jsEngine": "hermes"
     },
     "web": {
       "bundler": "metro",
