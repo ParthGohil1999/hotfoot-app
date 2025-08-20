@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import {
     View,
     Text,
@@ -6,9 +7,10 @@ import {
     Modal,
     Alert,
     ActivityIndicator,
-    ScrollView
+    ScrollView,
+    Platform
 } from "react-native";
-import { useState } from "react";
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from "expo-router";
 import { useAuth, useClerk } from "@clerk/clerk-expo";
 import {
@@ -22,12 +24,17 @@ import {
     getDoc,
     enableNetwork,
 } from "firebase/firestore";
-import TopBar from "../../components/topBar";
 import useUserStore from "../store/userZustandStore";
-import { Trash2, Plane } from "lucide-react-native";
+import { Trash2, ArrowLeft, AlertTriangle, Database, Shield, User, MessageCircle } from "lucide-react-native";
 import LottieView from "lottie-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import Animated, {
+    useSharedValue,
+    useAnimatedStyle,
+    withSpring,
+    withDelay,
+    interpolate,
+} from 'react-native-reanimated';
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 1000;
@@ -40,6 +47,18 @@ const AccountManagement = () => {
     const [modalVisible, setModalVisible] = useState(false);
     const [loadingModalVisible, setLoadingModalVisible] = useState(false);
     const db = getFirestore();
+
+    // Animation values
+    const headerOpacity = useSharedValue(0);
+    const contentOpacity = useSharedValue(0);
+    const buttonOpacity = useSharedValue(0);
+
+    React.useEffect(() => {
+        // Entrance animations
+        headerOpacity.value = withDelay(200, withSpring(1, { damping: 15 }));
+        contentOpacity.value = withDelay(400, withSpring(1, { damping: 15 }));
+        buttonOpacity.value = withDelay(600, withSpring(1, { damping: 15 }));
+    }, []);
 
     const withRetry = async (operation, maxRetries = MAX_RETRIES) => {
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -62,24 +81,31 @@ const AccountManagement = () => {
             console.log("Starting account deletion for user:", userId);
             if (!userId) throw new Error("No user ID provided");
 
-            console.log("Fetching itineraries...");
-            const itinerariesQuery = query(
-                collection(db, "itineraries"),
+            // Delete AI chat history and conversations
+            console.log("Deleting AI conversations...");
+            const conversationsQuery = query(
+                collection(db, "conversations"),
                 where("userId", "==", userId)
             );
-            const itinerarySnapshot = await withRetry(() =>
-                getDocs(itinerariesQuery)
+            const conversationSnapshot = await withRetry(() =>
+                getDocs(conversationsQuery)
             );
             console.log(
-                `Found ${itinerarySnapshot.docs.length} itineraries to delete.`
+                `Found ${conversationSnapshot.docs.length} conversations to delete.`
             );
 
-            const deleteItineraryPromises = itinerarySnapshot.docs.map(
+            const deleteConversationPromises = conversationSnapshot.docs.map(
                 (docSnapshot) =>
-                    withRetry(() => deleteDoc(doc(db, "itineraries", docSnapshot.id)))
+                    withRetry(() => deleteDoc(doc(db, "conversations", docSnapshot.id)))
             );
-            await Promise.all(deleteItineraryPromises);
-            console.log("Itineraries deleted successfully.");
+            await Promise.all(deleteConversationPromises);
+            console.log("AI conversations deleted successfully.");
+
+            // Delete user preferences and settings
+            console.log("Deleting user settings...");
+            const settingsRef = doc(db, "userSettings", userId);
+            await withRetry(() => deleteDoc(settingsRef));
+            console.log("User settings deleted successfully.");
 
             console.log("Deleting user document...");
             const userRef = doc(db, "users", userId);
@@ -115,13 +141,10 @@ const AccountManagement = () => {
             if (user) {
                 console.log("Deleting Clerk user...");
                 try {
-                    // Use the deleteAccount method from Clerk
                     await withRetry(() => user.delete());
                     console.log("Clerk user deleted successfully.");
                 } catch (clerkError) {
                     console.error("Error deleting Clerk user:", clerkError);
-                    // Continue with the flow even if Clerk deletion fails
-                    // This ensures the user can still sign out and clear local data
                 }
             } else {
                 console.warn("No Clerk user object found to delete");
@@ -137,7 +160,7 @@ const AccountManagement = () => {
 
             setLoadingModalVisible(false);
             Alert.alert(
-                "Success",
+                "Account Deleted",
                 "Your account and all associated data have been permanently deleted."
             );
 
@@ -166,68 +189,130 @@ const AccountManagement = () => {
         }
     };
 
+    const headerAnimatedStyle = useAnimatedStyle(() => {
+        return {
+            opacity: headerOpacity.value,
+            transform: [{ translateY: interpolate(headerOpacity.value, [0, 1], [-30, 0]) }],
+        };
+    });
+
+    const contentAnimatedStyle = useAnimatedStyle(() => {
+        return {
+            opacity: contentOpacity.value,
+            transform: [{ translateY: interpolate(contentOpacity.value, [0, 1], [50, 0]) }],
+        };
+    });
+
+    const buttonAnimatedStyle = useAnimatedStyle(() => {
+        return {
+            opacity: buttonOpacity.value,
+            transform: [{ translateY: interpolate(buttonOpacity.value, [0, 1], [30, 0]) }],
+        };
+    });
+
     return (
-        <SafeAreaView style={{ backgroundColor: "white", flex: 1 }}>
-            <View style={styles.container}>
-                <View style={styles.headerContainer}>
+        <LinearGradient colors={["#0A0A0A", "#1A1A1A", "#0A0A0A"]} style={styles.container}>
+            <SafeAreaView style={styles.safeArea}>
+                {/* Header */}
+                <Animated.View style={[styles.header, headerAnimatedStyle]}>
                     <TouchableOpacity
                         style={styles.backButton}
                         onPress={() => router.back()}
                     >
-                        <Text style={styles.backButtonText}>← Back</Text>
+                        <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
                     </TouchableOpacity>
-                    <Text style={styles.headerText}>Delete Account</Text>
+                    <Text style={styles.headerTitle}>Account Management</Text>
                     <View style={styles.headerSpacer} />
-                </View>
+                </Animated.View>
 
-                <ScrollView style={styles.scrollContainer}>
-                    <View style={styles.infoContainer}>
-                        <Text style={styles.sectionTitle}>What happens when you delete your account?</Text>
-
-                        <View style={styles.infoBox}>
-                            <Text style={styles.infoText}>
-                                • Your account will be permanently deleted from our systems
-                            </Text>
-                            <Text style={styles.infoText}>
-                                • All your personal information will be removed
-                            </Text>
-                            <Text style={styles.infoText}>
-                                • Your saved itineraries and travel plans will be permanently deleted
-                            </Text>
-                            <Text style={styles.infoText}>
-                                • Your data cannot be recovered once deleted
-                            </Text>
-                            <Text style={styles.infoText}>
-                                • Any active subscriptions will be cancelled
+                <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+                    {/* Content */}
+                    <Animated.View style={[styles.content, contentAnimatedStyle]}>
+                        {/* Warning Card */}
+                        <View style={[styles.card, styles.warningCard]}>
+                            <View style={styles.cardHeader}>
+                                <AlertTriangle size={24} color="#F59E0B" strokeWidth={2} />
+                                <Text style={styles.cardTitle}>Permanent Account Deletion</Text>
+                            </View>
+                            <Text style={styles.warningText}>
+                                Deleting your account is permanent and cannot be undone. Please review what will be deleted below.
                             </Text>
                         </View>
 
-                        <Text style={styles.privacyNote}>
-                            In accordance with our Privacy Policy, we may retain certain information for legal
-                            and regulatory compliance for a limited time. All other data will be immediately
-                            deleted from our systems.
-                        </Text>
+                        {/* Data Deletion Info */}
+                        <View style={styles.card}>
+                            <View style={styles.cardHeader}>
+                                <Database size={24} color="#60A5FA" strokeWidth={2} />
+                                <Text style={styles.cardTitle}>What Gets Deleted</Text>
+                            </View>
+                            
+                            <View style={styles.deletionList}>
+                                <View style={styles.deletionItem}>
+                                    <MessageCircle size={20} color="#CCCCCC" />
+                                    <Text style={styles.deletionItemText}>
+                                        All AI conversations and chat history
+                                    </Text>
+                                </View>
+                                <View style={styles.deletionItem}>
+                                    <User size={20} color="#CCCCCC" />
+                                    <Text style={styles.deletionItemText}>
+                                        Your personal profile and account information
+                                    </Text>
+                                </View>
+                                <View style={styles.deletionItem}>
+                                    <Shield size={20} color="#CCCCCC" />
+                                    <Text style={styles.deletionItemText}>
+                                        Saved preferences and app settings
+                                    </Text>
+                                </View>
+                                <View style={styles.deletionItem}>
+                                    <Database size={20} color="#CCCCCC" />
+                                    <Text style={styles.deletionItemText}>
+                                        All stored data and model configurations
+                                    </Text>
+                                </View>
+                                
+                            </View>
+                        </View>
 
-                        <Text style={styles.warningText}>
-                            Warning: Deleting your account is permanent and cannot be undone!
-                        </Text>
-                    </View>
+                        {/* Privacy Notice */}
+                        <View style={styles.card}>
+                            <View style={styles.cardHeader}>
+                                <Shield size={24} color="#4ADE80" strokeWidth={2} />
+                                <Text style={styles.cardTitle}>Privacy & Data</Text>
+                            </View>
+                            <Text style={styles.privacyText}>
+                                In accordance with our Privacy Policy, we may retain certain anonymized analytics data for legal and regulatory compliance. All personal and identifiable data will be immediately and permanently deleted from our systems.
+                            </Text>
+                        </View>
+
+                        {/* Local Data Notice */}
+                        <View style={styles.card}>
+                            <Text style={styles.localDataTitle}>Local AI Models</Text>
+                            <Text style={styles.localDataText}>
+                                Downloaded AI models stored locally on your device will remain until you manually delete the app. These models contain no personal data and are safe to keep.
+                            </Text>
+                        </View>
+                    </Animated.View>
                 </ScrollView>
 
-                <View style={styles.buttonContainer}>
-                    
+                {/* Delete Button */}
+                <Animated.View style={[styles.buttonContainer, buttonAnimatedStyle]}>
                     <TouchableOpacity
                         style={styles.deleteButton}
                         onPress={() => setModalVisible(true)}
                     >
-                        <View style={styles.buttonContent}>
-                            <Trash2 size={22} color="#FFF" />
+                        <LinearGradient
+                            colors={['#FF4444', '#CC0000']}
+                            style={styles.deleteButtonGradient}
+                        >
+                            <Trash2 size={22} color="#FFFFFF" strokeWidth={2} />
                             <Text style={styles.deleteButtonText}>
                                 Delete My Account Permanently
                             </Text>
-                        </View>
+                        </LinearGradient>
                     </TouchableOpacity>
-                </View>
+                </Animated.View>
 
                 {/* Confirmation Modal */}
                 <Modal
@@ -238,27 +323,35 @@ const AccountManagement = () => {
                 >
                     <View style={styles.modalOverlay}>
                         <View style={styles.modalContainer}>
-                            <Text style={styles.modalTitle}>⚠ Caution</Text>
+                            <View style={styles.modalIconContainer}>
+                                <AlertTriangle size={48} color="#F59E0B" strokeWidth={2} />
+                            </View>
+                            <Text style={styles.modalTitle}>Final Warning</Text>
                             <Text style={styles.modalMessage}>
-                                Are you sure you want to delete your account permanently? This
-                                will delete all your data, including all itineraries and
-                                personal details. This action cannot be undone.
+                                You are about to permanently delete your account and all associated data. This includes all your AI conversations, settings, and personal information.
+                                {'\n\n'}
+                                This action cannot be undone. Are you absolutely sure?
                             </Text>
                             <View style={styles.modalButtons}>
                                 <TouchableOpacity
-                                    style={[styles.modalButton, styles.cancelButton]}
+                                    style={styles.cancelModalButton}
                                     onPress={() => setModalVisible(false)}
                                 >
-                                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                                    <Text style={styles.cancelModalButtonText}>Cancel</Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity
-                                    style={[styles.modalButton, styles.confirmButton]}
+                                    style={styles.confirmModalButton}
                                     onPress={() => {
                                         setModalVisible(false);
                                         handleDeleteAccount();
                                     }}
                                 >
-                                    <Text style={styles.confirmButtonText}>Delete</Text>
+                                    <LinearGradient
+                                        colors={['#FF4444', '#CC0000']}
+                                        style={styles.confirmModalButtonGradient}
+                                    >
+                                        <Text style={styles.confirmModalButtonText}>Delete Forever</Text>
+                                    </LinearGradient>
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -273,184 +366,274 @@ const AccountManagement = () => {
                     onRequestClose={() => { }}
                 >
                     <View style={styles.modalOverlay}>
-                        <View style={styles.modalContainer}>
+                        <View style={styles.loadingModalContainer}>
                             <LottieView
                                 source={require("../../constants/deleting-animation.json")}
                                 autoPlay
                                 loop
+                                color="#4ADE80"
                                 style={styles.animation}
                             />
+                            <Text style={styles.loadingTitle}>Deleting Account</Text>
                             <Text style={styles.loadingMessage}>
-                                Deleting your account...
+                                Please wait while we permanently delete your account and all associated data...
                             </Text>
+                            <ActivityIndicator size="large" color="#4ADE80" style={styles.loadingSpinner} />
                         </View>
                     </View>
                 </Modal>
-            </View>
-        </SafeAreaView>
+            </SafeAreaView>
+        </LinearGradient>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#fff",
-        padding: 16,
     },
-    headerContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginVertical: 16,
-    },
-    headerText: {
-        fontSize: 24,
-        fontWeight: "700",
-        textAlign: "center",
+    safeArea: {
         flex: 1,
+    },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 24,
+        paddingTop: Platform.OS === 'ios' ? 20 : 40,
+        paddingBottom: 20,
     },
     backButton: {
-        paddingVertical: 8,
-        paddingHorizontal: 12,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
-    backButtonText: {
-        fontSize: 16,
-        color: "black",
-        fontWeight: "500",
+    headerTitle: {
+        fontSize: 20,
+        fontWeight: '600',
+        color: '#FFFFFF',
+        textAlign: 'center',
+        flex: 1,
+        fontFamily: 'Inter-SemiBold',
     },
     headerSpacer: {
-        width: 60, // Same width as back button for center alignment
+        width: 44,
     },
-    scrollContainer: {
+    scrollView: {
         flex: 1,
     },
-    infoContainer: {
-        marginBottom: 20,
+    content: {
+        paddingHorizontal: 24,
+        paddingBottom: 120,
     },
-    sectionTitle: {
+    card: {
+        backgroundColor: 'rgba(255, 255, 255, 0.04)',
+        borderRadius: 16,
+        padding: 20,
+        marginBottom: 16,
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.08)',
+    },
+    warningCard: {
+        borderColor: 'rgba(245, 158, 11, 0.3)',
+        backgroundColor: 'rgba(245, 158, 11, 0.05)',
+    },
+    cardHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 16,
+    },
+    cardTitle: {
         fontSize: 18,
-        fontWeight: "600",
-        marginBottom: 16,
-        color: "#333",
-    },
-    infoBox: {
-        backgroundColor: "#F8F8F8",
-        borderRadius: 12,
-        padding: 16,
-        marginBottom: 16,
-    },
-    infoText: {
-        fontSize: 16,
-        color: "#333",
-        marginBottom: 10,
-        lineHeight: 22,
-    },
-    privacyNote: {
-        fontSize: 14,
-        color: "#666",
-        fontStyle: "italic",
-        marginBottom: 20,
-        lineHeight: 20,
+        fontWeight: '600',
+        color: '#FFFFFF',
+        marginLeft: 12,
+        fontFamily: 'Inter-SemiBold',
     },
     warningText: {
         fontSize: 16,
-        color: "#FF4444",
-        marginBottom: 20,
-        textAlign: "center",
-        fontWeight: "600",
+        color: '#F59E0B',
+        lineHeight: 22,
+        fontFamily: 'Inter-Regular',
+        paddingLeft: 36,
+    },
+    deletionList: {
+        paddingLeft: 36,
+    },
+    deletionItem: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        marginBottom: 16,
+    },
+    deletionItemText: {
+        fontSize: 15,
+        color: '#CCCCCC',
+        marginLeft: 12,
+        flex: 1,
+        lineHeight: 22,
+        fontFamily: 'Inter-Regular',
+    },
+    privacyText: {
+        fontSize: 14,
+        color: '#AAAAAA',
+        lineHeight: 20,
+        paddingLeft: 36,
+        fontFamily: 'Inter-Regular',
+    },
+    localDataTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#FFFFFF',
+        marginBottom: 8,
+        fontFamily: 'Inter-SemiBold',
+    },
+    localDataText: {
+        fontSize: 14,
+        color: '#AAAAAA',
+        lineHeight: 20,
+        fontFamily: 'Inter-Regular',
     },
     buttonContainer: {
-        marginTop: 10,
-        marginBottom: 20,
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        paddingHorizontal: 24,
+        paddingVertical: 20,
+        paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+        backgroundColor: 'rgba(0, 0, 0, 0.9)',
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(255, 255, 255, 0.06)',
     },
     deleteButton: {
-        backgroundColor: "#FF4444",
-        borderRadius: 8,
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-        alignItems: "center",
+        borderRadius: 12,
+        overflow: 'hidden',
     },
-    buttonContent: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
+    deleteButtonGradient: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 16,
+        paddingHorizontal: 24,
     },
     deleteButtonText: {
-        color: "#FFF",
+        color: '#FFFFFF',
         fontSize: 16,
-        fontWeight: "600",
+        fontWeight: '600',
         marginLeft: 8,
+        fontFamily: 'Inter-SemiBold',
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: "rgba(0, 0, 0, 0.7)",
-        justifyContent: "center",
-        alignItems: "center",
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 24,
     },
     modalContainer: {
-        width: "85%",
+        width: '100%',
+        maxWidth: 400,
         padding: 24,
-        borderRadius: 16,
-        backgroundColor: "#FFFFFF",
-        alignItems: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 10,
+        borderRadius: 20,
+        backgroundColor: 'rgba(26, 26, 26, 0.98)',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.1)',
+        alignItems: 'center',
+    },
+    modalIconContainer: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 20,
     },
     modalTitle: {
         fontSize: 24,
-        fontWeight: "600",
-        color: "#333",
-        marginBottom: 12,
+        fontWeight: '600',
+        color: '#FFFFFF',
+        marginBottom: 16,
+        textAlign: 'center',
+        fontFamily: 'Inter-SemiBold',
     },
     modalMessage: {
         fontSize: 16,
-        color: "#333",
-        textAlign: "center",
-        marginBottom: 20,
-        lineHeight: 22,
+        color: '#CCCCCC',
+        textAlign: 'center',
+        marginBottom: 24,
+        lineHeight: 24,
+        fontFamily: 'Inter-Regular',
     },
     modalButtons: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        width: "100%",
+        flexDirection: 'row',
+        width: '100%',
+        gap: 12,
     },
-    modalButton: {
+    cancelModalButton: {
         flex: 1,
-        paddingVertical: 12,
-        borderRadius: 8,
-        alignItems: "center",
-        marginHorizontal: 8,
+        paddingVertical: 14,
+        borderRadius: 12,
+        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+        alignItems: 'center',
     },
-    cancelButton: {
-        backgroundColor: "#F3F4F6",
-    },
-    cancelButtonText: {
+    cancelModalButtonText: {
         fontSize: 16,
-        color: "#333",
-        fontWeight: "500",
+        color: '#CCCCCC',
+        fontWeight: '500',
+        fontFamily: 'Inter-Medium',
     },
-    confirmButton: {
-        backgroundColor: "#FF4444",
+    confirmModalButton: {
+        flex: 1,
+        borderRadius: 12,
+        overflow: 'hidden',
     },
-    confirmButtonText: {
+    confirmModalButtonGradient: {
+        paddingVertical: 14,
+        alignItems: 'center',
+    },
+    confirmModalButtonText: {
         fontSize: 16,
-        color: "#FFF",
-        fontWeight: "600",
+        color: '#FFFFFF',
+        fontWeight: '600',
+        fontFamily: 'Inter-SemiBold',
+    },
+    loadingModalContainer: {
+        width: '100%',
+        maxWidth: 350,
+        padding: 32,
+        borderRadius: 20,
+        backgroundColor: 'rgba(26, 26, 26, 0.98)',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.1)',
+        alignItems: 'center',
     },
     animation: {
-        width: 150,
-        height: 150,
-        marginBottom: 16,
+        width: 120,
+        height: 120,
+        marginBottom: 20,
+        color: '#4ADE80',
+    },
+    loadingTitle: {
+        fontSize: 20,
+        fontWeight: '600',
+        color: '#FFFFFF',
+        textAlign: 'center',
+        marginBottom: 8,
+        fontFamily: 'Inter-SemiBold',
     },
     loadingMessage: {
-        fontSize: 18,
-        fontWeight: "700",
-        color: "#000000",
-        textAlign: "center",
-        marginBottom: 12,
+        fontSize: 14,
+        color: '#AAAAAA',
+        textAlign: 'center',
+        marginBottom: 24,
+        lineHeight: 20,
+        fontFamily: 'Inter-Regular',
+    },
+    loadingSpinner: {
+        marginTop: 8,
     },
 });
 

@@ -108,14 +108,14 @@ const Settings = () => {
 
       <View style={styles.content}>
         {/* Account Section */}
-        {/* <View style={styles.section}>
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account</Text>
 
-          <TouchableOpacity
+          {/* <TouchableOpacity
             style={styles.menuItem}
             onPress={handlePersonalInfo}
             activeOpacity={0.7}
-          >
+            >
             <View style={styles.menuItemLeft}>
               <View style={styles.iconContainer}>
                 <User size={20} color="#FFFFFF" strokeWidth={2} />
@@ -129,7 +129,7 @@ const Settings = () => {
             style={styles.menuItem}
             onPress={handleTravelPreferences}
             activeOpacity={0.7}
-          >
+            >
             <View style={styles.menuItemLeft}>
               <View style={styles.iconContainer}>
                 <Map size={20} color="#FFFFFF" strokeWidth={2} />
@@ -137,7 +137,7 @@ const Settings = () => {
               <Text style={styles.menuItemText}>Travel Preferences</Text>
             </View>
             <ChevronRight size={18} color="#666666" strokeWidth={2} />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
 
           <TouchableOpacity
             style={styles.menuItem}
@@ -152,7 +152,7 @@ const Settings = () => {
             </View>
             <ChevronRight size={18} color="#666666" strokeWidth={2} />
           </TouchableOpacity>
-        </View> */}
+        </View>
 
         {/* Legal Section */}
         <View style={styles.section}>

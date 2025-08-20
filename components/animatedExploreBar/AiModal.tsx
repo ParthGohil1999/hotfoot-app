@@ -37,7 +37,7 @@ import Animated, {
 import { Sidebar } from '../../components/sidebar/Sidebar';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { BlurView } from "expo-blur";
-import { useRouter, useNavigation } from 'expo-router';
+import { useRouter } from 'expo-router';
 import ConvAiComponent from "@/components/ConvAI/ConvAI";
 import { CactusAgent, CactusLM, initLlama, LlamaContext, Tools } from 'cactus-react-native';
 import RNFS from 'react-native-fs';
@@ -57,7 +57,6 @@ export default function AiModal({ visible, micPermission }) {
     const [sidebarVisible, setSidebarVisible] = useState(false);
     const [agentDrawerVisible, setAgentDrawerVisible] = useState(false);
     const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
-    const navigation = useNavigation()
     const router = useRouter();
 
     // Chat history management
@@ -194,7 +193,7 @@ export default function AiModal({ visible, micPermission }) {
         }
 
         console.log('Model file not found, navigating to download screen');
-        navigation.navigate('preferences/downloadModelsScreen', { screen: 'home' });
+        router.push('preferences/downloadModelsScreen');
 
         return null;
     };
