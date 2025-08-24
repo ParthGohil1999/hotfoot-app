@@ -10,6 +10,7 @@ import {
     Alert,
     ActivityIndicator,
     Switch,
+    KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,7 +27,7 @@ const PARAMETER_TYPES = ['string', 'number', 'boolean', 'object', 'array'] as co
 
 export default function CreateEditToolScreen() {
     const router = useRouter();
-    const {user} = useUser();
+    const { user } = useUser();
     const { editToolId } = useLocalSearchParams();
     const isEditing = !!editToolId;
 
@@ -91,7 +92,7 @@ export default function CreateEditToolScreen() {
 
     const removeParameter = (id: string) => {
         setParameters(prev => prev.filter(param => param.id !== id));
-        
+
         if (Platform.OS !== 'web') {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         }
@@ -182,7 +183,7 @@ export default function CreateEditToolScreen() {
                 >
                     <ArrowLeft size={20} color="#FFFFFF" strokeWidth={2} />
                 </TouchableOpacity>
-                
+
                 <Text style={styles.headerTitle}>
                     {isEditing ? 'Edit Tool' : 'Create Tool'}
                 </Text>
@@ -201,159 +202,169 @@ export default function CreateEditToolScreen() {
                 </TouchableOpacity>
             </View>
 
-            <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-                {/* Name Field */}
-                <View style={styles.section}>
-                    <Text style={styles.label}>Tool Name</Text>
-                    <TextInput
-                        style={styles.textInput}
-                        placeholder="Enter tool name..."
-                        placeholderTextColor="#666666"
-                        value={name}
-                        onChangeText={setName}
-                        maxLength={100}
-                    />
-                </View>
-
-                {/* Description Field */}
-                <View style={styles.section}>
-                    <Text style={styles.label}>Tool Description</Text>
-                    <TextInput
-                        style={[styles.textInput, styles.textArea]}
-                        placeholder="Describe what this tool does and when to use it..."
-                        placeholderTextColor="#666666"
-                        value={description}
-                        onChangeText={setDescription}
-                        multiline
-                        numberOfLines={4}
-                        textAlignVertical="top"
-                        maxLength={1000}
-                    />
-                    <Text style={styles.characterCount}>
-                        {description.length}/1000 characters
-                    </Text>
-                </View>
-
-                {/* Function Code */}
-                <View style={styles.section}>
-                    <Text style={styles.label}>Function Code (JavaScript)</Text>
-                    <TextInput
-                        style={[styles.textInput, styles.codeInput]}
-                        placeholder="Enter your JavaScript function..."
-                        placeholderTextColor="#666666"
-                        value={functionCode}
-                        onChangeText={setFunctionCode}
-                        multiline
-                        numberOfLines={10}
-                        textAlignVertical="top"
-                        maxLength={5000}
-                    />
-                    <Text style={styles.characterCount}>
-                        {functionCode.length}/5000 characters
-                    </Text>
-                </View>
-
-                {/* Parameters */}
-                <View style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={styles.label}>Parameters</Text>
-                        <TouchableOpacity
-                            style={styles.addParamButton}
-                            onPress={addParameter}
-                            activeOpacity={0.7}
-                        >
-                            <Plus size={16} color="#FFFFFF" strokeWidth={2} />
-                            <Text style={styles.addParamText}>Add Parameter</Text>
-                        </TouchableOpacity>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={styles.keyboardAvoid}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+            >
+                <ScrollView
+                    style={styles.scrollView}
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                >
+                    {/* Name Field */}
+                    <View style={styles.section}>
+                        <Text style={styles.label}>Tool Name</Text>
+                        <TextInput
+                            style={styles.textInput}
+                            placeholder="Enter tool name..."
+                            placeholderTextColor="#666666"
+                            value={name}
+                            onChangeText={setName}
+                            maxLength={100}
+                        />
                     </View>
 
-                    {parameters.length === 0 ? (
-                        <Text style={styles.noParamsText}>No parameters defined</Text>
-                    ) : (
-                        parameters.map((param, index) => (
-                            <View key={param.id} style={styles.parameterItem}>
-                                <View style={styles.parameterHeader}>
-                                    <Text style={styles.parameterIndex}>Parameter {index + 1}</Text>
-                                    <TouchableOpacity
-                                        style={styles.removeParamButton}
-                                        onPress={() => removeParameter(param.id)}
-                                        activeOpacity={0.7}
-                                    >
-                                        <Trash2 size={16} color="#FF6B6B" strokeWidth={2} />
-                                    </TouchableOpacity>
-                                </View>
+                    {/* Description Field */}
+                    <View style={styles.section}>
+                        <Text style={styles.label}>Tool Description</Text>
+                        <TextInput
+                            style={[styles.textInput, styles.textArea]}
+                            placeholder="Describe what this tool does and when to use it..."
+                            placeholderTextColor="#666666"
+                            value={description}
+                            onChangeText={setDescription}
+                            multiline
+                            numberOfLines={4}
+                            textAlignVertical="top"
+                            maxLength={1000}
+                        />
+                        <Text style={styles.characterCount}>
+                            {description.length}/1000 characters
+                        </Text>
+                    </View>
 
-                                <View style={styles.parameterFields}>
-                                    {/* Parameter Name */}
-                                    <View style={styles.fieldRow}>
-                                        <Text style={styles.fieldLabel}>Name</Text>
-                                        <TextInput
-                                            style={styles.fieldInput}
-                                            placeholder="Parameter name"
-                                            placeholderTextColor="#666666"
-                                            value={param.name}
-                                            onChangeText={(value) => updateParameter(param.id, 'name', value)}
-                                            maxLength={50}
-                                        />
+                    {/* Function Code */}
+                    <View style={styles.section}>
+                        <Text style={styles.label}>Function Code (JavaScript)</Text>
+                        <TextInput
+                            style={[styles.textInput, styles.codeInput]}
+                            placeholder="Enter your JavaScript function..."
+                            placeholderTextColor="#666666"
+                            value={functionCode}
+                            onChangeText={setFunctionCode}
+                            multiline
+                            numberOfLines={10}
+                            textAlignVertical="top"
+                            maxLength={5000}
+                        />
+                        <Text style={styles.characterCount}>
+                            {functionCode.length}/5000 characters
+                        </Text>
+                    </View>
+
+                    {/* Parameters */}
+                    <View style={styles.section}>
+                        <View style={styles.sectionHeader}>
+                            <Text style={styles.label}>Parameters</Text>
+                            <TouchableOpacity
+                                style={styles.addParamButton}
+                                onPress={addParameter}
+                                activeOpacity={0.7}
+                            >
+                                <Plus size={16} color="#FFFFFF" strokeWidth={2} />
+                                <Text style={styles.addParamText}>Add Parameter</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {parameters.length === 0 ? (
+                            <Text style={styles.noParamsText}>No parameters defined</Text>
+                        ) : (
+                            parameters.map((param, index) => (
+                                <View key={param.id} style={styles.parameterItem}>
+                                    <View style={styles.parameterHeader}>
+                                        <Text style={styles.parameterIndex}>Parameter {index + 1}</Text>
+                                        <TouchableOpacity
+                                            style={styles.removeParamButton}
+                                            onPress={() => removeParameter(param.id)}
+                                            activeOpacity={0.7}
+                                        >
+                                            <Trash2 size={16} color="#FF6B6B" strokeWidth={2} />
+                                        </TouchableOpacity>
                                     </View>
 
-                                    {/* Parameter Type */}
-                                    <View style={styles.fieldRow}>
-                                        <Text style={styles.fieldLabel}>Type</Text>
-                                        <View style={styles.typeSelector}>
-                                            {PARAMETER_TYPES.map((type) => (
-                                                <TouchableOpacity
-                                                    key={type}
-                                                    style={[
-                                                        styles.typeOption,
-                                                        param.type === type && styles.selectedTypeOption
-                                                    ]}
-                                                    onPress={() => updateParameter(param.id, 'type', type)}
-                                                    activeOpacity={0.7}
-                                                >
-                                                    <Text style={[
-                                                        styles.typeOptionText,
-                                                        param.type === type && styles.selectedTypeOptionText
-                                                    ]}>
-                                                        {type}
-                                                    </Text>
-                                                </TouchableOpacity>
-                                            ))}
+                                    <View style={styles.parameterFields}>
+                                        {/* Parameter Name */}
+                                        <View style={styles.fieldRow}>
+                                            <Text style={styles.fieldLabel}>Name</Text>
+                                            <TextInput
+                                                style={styles.fieldInput}
+                                                placeholder="Parameter name"
+                                                placeholderTextColor="#666666"
+                                                value={param.name}
+                                                onChangeText={(value) => updateParameter(param.id, 'name', value)}
+                                                maxLength={50}
+                                            />
+                                        </View>
+
+                                        {/* Parameter Type */}
+                                        <View style={styles.fieldRow}>
+                                            <Text style={styles.fieldLabel}>Type</Text>
+                                            <View style={styles.typeSelector}>
+                                                {PARAMETER_TYPES.map((type) => (
+                                                    <TouchableOpacity
+                                                        key={type}
+                                                        style={[
+                                                            styles.typeOption,
+                                                            param.type === type && styles.selectedTypeOption
+                                                        ]}
+                                                        onPress={() => updateParameter(param.id, 'type', type)}
+                                                        activeOpacity={0.7}
+                                                    >
+                                                        <Text style={[
+                                                            styles.typeOptionText,
+                                                            param.type === type && styles.selectedTypeOptionText
+                                                        ]}>
+                                                            {type}
+                                                        </Text>
+                                                    </TouchableOpacity>
+                                                ))}
+                                            </View>
+                                        </View>
+
+                                        {/* Parameter Description */}
+                                        <View style={styles.fieldRow}>
+                                            <Text style={styles.fieldLabel}>Description</Text>
+                                            <TextInput
+                                                style={[styles.fieldInput, styles.descriptionInput]}
+                                                placeholder="Parameter description"
+                                                placeholderTextColor="#666666"
+                                                value={param.description}
+                                                onChangeText={(value) => updateParameter(param.id, 'description', value)}
+                                                multiline
+                                                numberOfLines={2}
+                                                textAlignVertical="top"
+                                                maxLength={500}
+                                            />
+                                        </View>
+
+                                        {/* Required Switch */}
+                                        <View style={styles.fieldRow}>
+                                            <Text style={styles.fieldLabel}>Required</Text>
+                                            <Switch
+                                                value={param.required}
+                                                onValueChange={(value) => updateParameter(param.id, 'required', value)}
+                                                trackColor={{ false: '#333333', true: '#3B82F6' }}
+                                                thumbColor={param.required ? '#FFFFFF' : '#CCCCCC'}
+                                            />
                                         </View>
                                     </View>
-
-                                    {/* Parameter Description */}
-                                    <View style={styles.fieldRow}>
-                                        <Text style={styles.fieldLabel}>Description</Text>
-                                        <TextInput
-                                            style={[styles.fieldInput, styles.descriptionInput]}
-                                            placeholder="Parameter description"
-                                            placeholderTextColor="#666666"
-                                            value={param.description}
-                                            onChangeText={(value) => updateParameter(param.id, 'description', value)}
-                                            multiline
-                                            numberOfLines={2}
-                                            textAlignVertical="top"
-                                            maxLength={200}
-                                        />
-                                    </View>
-
-                                    {/* Required Switch */}
-                                    <View style={styles.fieldRow}>
-                                        <Text style={styles.fieldLabel}>Required</Text>
-                                        <Switch
-                                            value={param.required}
-                                            onValueChange={(value) => updateParameter(param.id, 'required', value)}
-                                            trackColor={{ false: '#333333', true: '#3B82F6' }}
-                                            thumbColor={param.required ? '#FFFFFF' : '#CCCCCC'}
-                                        />
-                                    </View>
                                 </View>
-                            </View>
-                        ))
-                    )}
-                </View>
-            </ScrollView>
+                            ))
+                        )}
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
 
             <StatusBar style="light" />
         </SafeAreaView>
@@ -561,5 +572,10 @@ const styles = StyleSheet.create({
     selectedTypeOptionText: {
         color: '#3B82F6',
         fontWeight: '500',
+    },
+    keyboardAvoid: {
+        backgroundColor: 'transparent',
+        flex: 1,
+        justifyContent: 'center',
     },
 });

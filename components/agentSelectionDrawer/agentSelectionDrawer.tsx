@@ -20,6 +20,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Agent } from '../../types/agents';
 import { LocalStorageService } from '../../services/localStorage';
+import { useUser } from '@clerk/clerk-expo';
 
 const { height: screenHeight } = Dimensions.get('window');
 const DRAWER_HEIGHT = screenHeight * 0.7;
@@ -40,6 +41,7 @@ export function AgentSelectionDrawer({
     const [searchText, setSearchText] = useState('');
     const [agents, setAgents] = useState<Agent[]>([]);
     const [filteredAgents, setFilteredAgents] = useState<Agent[]>([]);
+    const { user } = useUser()
 
     const translateY = useSharedValue(DRAWER_HEIGHT);
     const overlayOpacity = useSharedValue(0);
@@ -65,7 +67,7 @@ export function AgentSelectionDrawer({
 
     const loadAgents = async () => {
         try {
-            const installedAgents = await LocalStorageService.getInstalledAgents();
+            const installedAgents = await LocalStorageService.getInstalledAgents(user?.primaryEmailAddress?.emailAddress);
             setAgents(installedAgents);
         } catch (error) {
             console.error('Error loading agents:', error);

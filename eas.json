@@ -9,12 +9,44 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_PIXABAY_API_KEY": "48174608-6708ddc777bc60f708772ffd5",
+        "EXPO_PUBLIC_GOOGLE_PLACE_API_KEY": "AIzaSyDqplv8qO5xPyqQl7YCktpmh8wjkPY5fls",
+        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "AIzaSyDqplv8qO5xPyqQl7YCktpmh8wjkPY5fls",
+        "EXPO_PUBLIC_SERP_API_KEY": "67834426ebd67e1196620288aa2416b7d0c30212572e4e4d1502a65db792fbe9",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_c21hc2hpbmctY291Z2FyLTU4LmNsZXJrLmFjY291bnRzLmRldiQ",
+        "EXPO_PUBLIC_GOOGLE_GEMINI_API_KEY": "AIzaSyBEFsY67u2iObut7faimXhaHFAj9VobcPY",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_API_KEY": "AIzaSyDn_2g8qDhJkCutlqnhd6gjuAV8pqXP5XE",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_AUTHDOMAIN": "top-opus-429821-g6.firebaseapp.com",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_PROJECTID": "top-opus-429821-g6",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_STORAGEBUCKET": "top-opus-429821-g6.firebasestorage.app",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_MESSAGING_SENDER_ID": "575061247873",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_APPID": "1:575061247873:web:061abfc75acab619520a80",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_MEASUREMENTID": "G-L6SW6J95GE",
+        "EXPO_PUBLIC_ELEVENLABS_API_KEY": "sk_467f4f9855bf10e2c0bc5d53608582ebd5498c53facb0a2b"
+      }
     },
     "production": {
       "autoIncrement": true,
       "ios": {
         "resourceClass": "default"
+      },
+      "env": {
+        "EXPO_PUBLIC_PIXABAY_API_KEY": "48174608-6708ddc777bc60f708772ffd5",
+        "EXPO_PUBLIC_GOOGLE_PLACE_API_KEY": "AIzaSyDqplv8qO5xPyqQl7YCktpmh8wjkPY5fls",
+        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "AIzaSyDqplv8qO5xPyqQl7YCktpmh8wjkPY5fls",
+        "EXPO_PUBLIC_SERP_API_KEY": "67834426ebd67e1196620288aa2416b7d0c30212572e4e4d1502a65db792fbe9",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_c21hc2hpbmctY291Z2FyLTU4LmNsZXJrLmFjY291bnRzLmRldiQ",
+        "EXPO_PUBLIC_GOOGLE_GEMINI_API_KEY": "AIzaSyBEFsY67u2iObut7faimXhaHFAj9VobcPY",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_API_KEY": "AIzaSyDn_2g8qDhJkCutlqnhd6gjuAV8pqXP5XE",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_AUTHDOMAIN": "top-opus-429821-g6.firebaseapp.com",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_PROJECTID": "top-opus-429821-g6",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_STORAGEBUCKET": "top-opus-429821-g6.firebasestorage.app",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_MESSAGING_SENDER_ID": "575061247873",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_APPID": "1:575061247873:web:061abfc75acab619520a80",
+        "EXPO_PUBLIC_GOOGLE_FIRESTORE_MEASUREMENTID": "G-L6SW6J95GE",
+        "EXPO_PUBLIC_ELEVENLABS_API_KEY": "sk_467f4f9855bf10e2c0bc5d53608582ebd5498c53facb0a2b"
       }
     },
     "testflight-debug": {
@@ -34,6 +66,3 @@
     }
   }
 }
-
-
-
