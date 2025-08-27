@@ -964,4 +964,78 @@ export class FirebaseService {
             throw error;
         }
     }
+
+    // Report message functionality
+    static async reportMessage(messageId: string, messageContent: string, userEmail: string): Promise<void> {
+        try {
+            console.log('🚨 Reporting message:', { messageId, userEmail });
+
+            const reportData = {
+                messageId,
+                messageContent,
+                reporterEmail: userEmail,
+                reportedAt: new Date(),
+                status: 'pending', // pending, reviewed, resolved
+                reviewedBy: null,
+                reviewedAt: null,
+                resolution: null,
+                notes: null
+            };
+
+            await addDoc(collection(db, 'reportedMessages'), reportData);
+            console.log('✅ Message reported successfully');
+        } catch (error) {
+            console.error('Error reporting message:', error);
+            throw error;
+        }
+    }
+
+    // Get reported messages (for admin use)
+    static async getReportedMessages(): Promise<any[]> {
+        try {
+            const q = query(
+                collection(db, 'reportedMessages'),
+                orderBy('reportedAt', 'desc'),
+                limit(100)
+            );
+
+            const querySnapshot = await getDocs(q);
+            return querySnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    ...data,
+                    reportedAt: data.reportedAt?.toDate() || new Date(),
+                    reviewedAt: data.reviewedAt?.toDate() || null
+                };
+            });
+        } catch (error) {
+            console.error('Error getting reported messages:', error);
+            return [];
+        }
+    }
+
+    // Update report status (for admin use)
+    static async updateReportStatus(
+        reportId: string,
+        status: 'pending' | 'reviewed' | 'resolved',
+        reviewerEmail: string,
+        resolution?: string,
+        notes?: string
+    ): Promise<void> {
+        try {
+            const docRef = doc(db, 'reportedMessages', reportId);
+            await updateDoc(docRef, {
+                status,
+                reviewedBy: reviewerEmail,
+                reviewedAt: new Date(),
+                resolution: resolution || null,
+                notes: notes || null
+            });
+            console.log('✅ Report status updated successfully');
+        } catch (error) {
+            console.error('Error updating report status:', error);
+            throw error;
+        }
+    }
 }
