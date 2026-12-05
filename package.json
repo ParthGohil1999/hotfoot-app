@@ -11,7 +11,9 @@
     "@shopify/react-native-skia": "2.6.2",
     "expo": "~57.0.13",
     "expo-apple-authentication": "~57.0.1",
+    "expo-asset": "~57.0.11",
     "expo-audio": "~57.0.3",
+    "expo-build-properties": "~57.0.11",
     "expo-constants": "~57.0.11",
     "expo-crypto": "~57.0.1",
     "expo-dev-client": "~57.0.12",
@@ -20,11 +22,13 @@
     "expo-file-system": "~57.0.4",
     "expo-font": "~57.0.1",
     "expo-glass-effect": "~57.0.1",
+    "expo-haptics": "~57.0.1",
     "expo-image": "~57.0.3",
     "expo-image-picker": "~57.0.10",
     "expo-linking": "~57.0.6",
     "expo-location": "~57.0.10",
     "expo-network": "~57.0.1",
+    "expo-notifications": "~57.0.12",
     "expo-router": "~57.0.13",
     "expo-secure-store": "~57.0.1",
     "expo-sharing": "~57.0.12",
@@ -33,12 +37,17 @@
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.2",
     "expo-system-ui": "~57.0.2",
+    "expo-thinking-orbs": "0.2.0",
     "expo-web-browser": "~57.0.2",
+    "firebase": "12.17.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.2",
+    "react-native-executorch": "0.9.3",
+    "react-native-executorch-expo-resource-fetcher": "0.9.1",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-maps": "1.27.2",
+    "react-native-rag": "0.9.0",
     "react-native-reanimated": "4.5.1",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
@@ -47,9 +56,13 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
-    "typescript": "~6.0.3"
+    "patch-package": "^8.0.1",
+    "typescript": "~6.0.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.9"
   },
   "scripts": {
+    "postinstall": "patch-package",
     "start": "expo start --dev-client",
     "prebuild": "expo prebuild",
     "run:ios": "expo run:ios",
@@ -58,7 +71,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:grounding": "vitest run src/lib/inference/__tests__ src/lib/models/__tests__ src/lib/capabilities/__tests__"
   },
   "private": true
 }

@@ -1,18 +1,35 @@
+import { ActivityIndicator, StyleSheet } from 'react-native';
 import { Redirect } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
+import { useEffect, useState } from 'react';
 
-import { ThemedView } from '@/components/themed-view';
+import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/lib/auth/session';
+import { getOnboardingModelsComplete } from '@/lib/onboarding/state';
 
 export default function Index() {
   const { session, ready } = useAuth();
-  if (!ready) {
+  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!session) {
+      setOnboardingDone(null);
+      return;
+    }
+    void getOnboardingModelsComplete().then(setOnboardingDone);
+  }, [session]);
+
+  if (!ready || (session && onboardingDone === null)) {
     return (
-      <ThemedView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator />
-      </ThemedView>
+      <Screen>
+        <ActivityIndicator color="#7EB0FF" style={styles.center} />
+      </Screen>
     );
   }
   if (!session) return <Redirect href="/(auth)/sign-in" />;
+  if (!onboardingDone) return <Redirect href={'/(onboarding)/models' as never} />;
   return <Redirect href="/(app)/chat" />;
 }
+
+const styles = StyleSheet.create({
+  center: { flex: 1 },
+});

@@ -2,19 +2,24 @@ import type { InferenceEngine } from './types';
 
 export const noopEngine: InferenceEngine = {
   isNativeAvailable: false,
+  isLoaded() {
+    return false;
+  },
+  loadedSlug() {
+    return null;
+  },
+  lastInitError: null,
   async init() {},
   async destroy() {},
-  async complete({ messages }) {
-    const last = messages.filter((m) => m.role === 'user').at(-1)?.content ?? '';
+  async complete() {
     return {
       success: false,
       response: '',
-      error:
-        'Cactus v2 native module is not linked. Open the Expo development build (not Expo Go), run `cactus build --apple/--android`, then rebuild.',
+      error: 'On-device ExecuTorch is not linked. Open the Expo development build (not Expo Go) and rebuild after installing react-native-executorch.',
     };
   },
   async transcribe() {
-    return { success: false, response: '', error: 'Cactus STT needs a development build.' };
+    return { success: false, response: '', error: 'Speech-to-text needs a development build.' };
   },
   async streamTranscribeStart() {},
   async streamTranscribeProcess() {
@@ -28,7 +33,7 @@ export const noopEngine: InferenceEngine = {
       success: false,
       pcmBase64: '',
       sampleRate: 24000,
-      error: 'Cactus TTS needs a development build. OS voices are not used.',
+      error: 'Text-to-speech needs a development build.',
     };
   },
   async embed() {

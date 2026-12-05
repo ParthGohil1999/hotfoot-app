@@ -1,0 +1,17 @@
+{
+  "name": "wingman-companion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LAN MCP bridge — spawns stdio MCP servers and exposes streamable HTTP for Wingman phone",
+  "bin": {
+    "wingman-companion": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "start:config": "node index.js --config ./mcpServers.example.json"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

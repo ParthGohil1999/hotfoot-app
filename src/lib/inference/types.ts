@@ -10,7 +10,7 @@ export type ToolDefinition = {
   name: string;
   description: string;
   parameters: {
-    type: 'object';
+    type: 'object' | 'dict';
     properties: Record<string, { type: string; description: string }>;
     required: string[];
   };
@@ -21,11 +21,12 @@ export type CompleteOptions = {
   topP?: number;
   topK?: number;
   maxTokens?: number;
+  repetitionPenalty?: number;
   stopSequences?: string[];
-  /** Product default: local only. Never silent cloud handoff. */
-  cloudHandoff?: boolean;
-  confidenceThreshold?: number;
   enableThinking?: boolean;
+  contextStrategy?: 'sliding' | 'count' | 'noop';
+  /** Essays / multi-paragraph replies — skip tiny-model length clamps on token-limit stops. */
+  longForm?: boolean;
 };
 
 export type CompleteResult = {
@@ -33,7 +34,6 @@ export type CompleteResult = {
   response: string;
   thinking?: string;
   functionCalls?: { name: string; arguments: Record<string, unknown> }[];
-  cloudHandoff?: boolean;
   timeToFirstTokenMs?: number;
   totalTimeMs?: number;
   decodeTps?: number;
@@ -53,7 +53,32 @@ export type SpeakResult = {
   error?: string | null;
 };
 
-export type ModelKind = 'llm' | 'stt' | 'tts' | 'vlm' | 'embed';
+export type ModelKind =
+  | 'llm'
+  | 'stt'
+  | 'tts'
+  | 'vlm'
+  | 'embed'
+  | 'classify'
+  | 'detect'
+  | 'instanceSeg'
+  | 'semanticSeg'
+  | 'pose'
+  | 'style'
+  | 'ocr'
+  | 'verticalOcr'
+  | 'privacy'
+  | 't2i'
+  | 'imageEmbed'
+  | 'vad'
+  | 'tokenizer'
+  | 'raw';
+
+export type EtResolve = {
+  /** Dotted path under `models`, e.g. llm.lfm2_5_vl_450m or text_to_speech.kokoro.en_us.heart */
+  path: string;
+  quant?: boolean;
+};
 
 export type ModelCard = {
   slug: string;
@@ -63,10 +88,18 @@ export type ModelCard = {
   minRamGb: number;
   hfId?: string;
   bits?: string;
+  blurb?: string;
+  unavailableReason?: string;
+  /** Embedding width. RAG only uses 384-d models. */
+  embedDim?: number;
+  et?: EtResolve;
 };
 
 export type InferenceEngine = {
   isNativeAvailable: boolean;
+  isLoaded(kind: ModelKind): boolean;
+  loadedSlug(kind: ModelKind): string | null;
+  lastInitError: string | null;
   init(kind: ModelKind, modelPath: string): Promise<void>;
   destroy(kind?: ModelKind): Promise<void>;
   complete(params: {

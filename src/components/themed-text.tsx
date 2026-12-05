@@ -1,10 +1,22 @@
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { Fonts, Type, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?:
+    | 'default'
+    | 'title'
+    | 'small'
+    | 'smallBold'
+    | 'subtitle'
+    | 'link'
+    | 'linkPrimary'
+    | 'code'
+    | 'display'
+    | 'body'
+    | 'meta'
+    | 'kicker';
   themeColor?: ThemeColor;
 };
 
@@ -16,7 +28,11 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
       style={[
         { color: theme[themeColor ?? 'text'] },
         type === 'default' && styles.default,
+        type === 'display' && styles.display,
         type === 'title' && styles.title,
+        type === 'body' && styles.body,
+        type === 'meta' && styles.meta,
+        type === 'kicker' && styles.kicker,
         type === 'small' && styles.small,
         type === 'smallBold' && styles.smallBold,
         type === 'subtitle' && styles.subtitle,
@@ -31,43 +47,20 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 }
 
 const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
+  small: { ...Type.meta },
+  smallBold: { ...Type.meta, fontWeight: '700' },
+  default: { ...Type.body, fontSize: 16, lineHeight: 24 },
+  display: { ...Type.display },
+  title: { ...Type.title },
+  body: { ...Type.body },
+  meta: { ...Type.meta },
+  kicker: { ...Type.kicker },
+  subtitle: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
+  link: { lineHeight: 30, fontSize: 14 },
+  linkPrimary: { lineHeight: 30, fontSize: 14, color: '#3B82F6' },
   code: {
     fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
+    fontWeight: Platform.select({ android: '700' }) ?? '500',
+    fontSize: 13,
   },
 });

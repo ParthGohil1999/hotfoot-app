@@ -1,0 +1,347 @@
+diff --git a/node_modules/expo-thinking-orbs/lib/module/engine/profiles.js b/node_modules/expo-thinking-orbs/lib/module/engine/profiles.js
+index 45a10e1..5317abb 100644
+--- a/node_modules/expo-thinking-orbs/lib/module/engine/profiles.js
++++ b/node_modules/expo-thinking-orbs/lib/module/engine/profiles.js
+@@ -110,6 +110,15 @@ export const BASE_PROFILES = {
+     rsPow: 0.6,
+     rMin: 0.3
+   },
++  ring: {
++    lanes: 5,
++    segs: 88,
++    ghostN: 150,
++    rBase: 1.1,
++    rDepth: 1.7,
++    rsPow: 0.6,
++    rMin: 0.3
++  },
+   morph: {
+     rDot: 0.021,
+     iconD: 1,
+diff --git a/node_modules/expo-thinking-orbs/lib/module/engine/registry.js b/node_modules/expo-thinking-orbs/lib/module/engine/registry.js
+index 9674538..6c949d4 100644
+--- a/node_modules/expo-thinking-orbs/lib/module/engine/registry.js
++++ b/node_modules/expo-thinking-orbs/lib/module/engine/registry.js
+@@ -31,6 +31,10 @@ export const MODES = {
+     precompute: precomputeRibbon,
+     build: buildRibbon
+   },
++  ring: {
++    precompute: precomputeRibbon,
++    build: buildRibbon
++  },
+   morph: {
+     precompute: precomputeMorph,
+     build: buildMorph
+diff --git a/node_modules/expo-thinking-orbs/lib/module/engine/ribbon.js b/node_modules/expo-thinking-orbs/lib/module/engine/ribbon.js
+index c5b8330..2fd3ba0 100644
+--- a/node_modules/expo-thinking-orbs/lib/module/engine/ribbon.js
++++ b/node_modules/expo-thinking-orbs/lib/module/engine/ribbon.js
+@@ -62,12 +62,16 @@ export function buildRibbon(buf, size, t, o, s, dyn) {
+   // spin scales the 3D tumble; spin=0 freezes the band's orientation,
+   // leaving only the traveling undulation
+   const spin = o.spin ?? 1;
+-  const pt = makeProj(t * 0.1 * spin + dyn.yaw, 0.3 + dyn.pitch, cx, cy, 1, dyn.roll);
++  const camTilt = 0.3;
++  const faceOn = (o.faceOn ?? 0) > 0;
++  const pt = makeProj(t * 0.1 * spin + dyn.yaw, camTilt + dyn.pitch, cx, cy, 1, dyn.roll);
+   const rs = radiusScale(size, o.rsPow ?? 0.6);
+   const rBase = o.rBase ?? 1.1;
+   const rDepth = o.rDepth ?? 1.7;
+   const wobMul = o.wobMul ?? 1;
+   const ghostRadius = 0.8 * rs;
++  const wobAmp = 0.23 * wobMul;
++  const baseR = faceOn ? R / (1 + 0.85 * wobAmp) : R;
+   const p = new Float32Array(3);
+   const xs = buf.xs;
+   const ys = buf.ys;
+@@ -90,7 +94,7 @@ export function buildRibbon(buf, size, t, o, s, dyn) {
+ 
+   // the band plane, precessing (frozen when spin=0)
+   const ya = t * 0.24 * spin;
+-  const ta = 0.55 + 0.3 * Math.sin(t * 0.18) * spin;
++  const ta = faceOn ? -camTilt : 0.55 + 0.3 * Math.sin(t * 0.18) * spin;
+   const bux = Math.cos(ya);
+   const buy = 0;
+   const buz = Math.sin(ya);
+@@ -112,12 +116,14 @@ export function buildRibbon(buf, size, t, o, s, dyn) {
+       // the undulation: two traveling waves along the band; wobMul
+       // scales the deformation — 0 is a clean band
+       const wob = (0.16 * Math.sin(a * 3 - t * 1.7 + w * 0.22) + 0.07 * Math.sin(a * 5 + t * 1.1)) * wobMul;
+-      const off = laneOff + wob;
++      const radial = faceOn ? 1 + wob : 1;
++      const off = faceOn ? laneOff : laneOff + wob;
+       const x = bux * ca + bvx * sa + bnx * off;
+       const y = buy * ca + bvy * sa + bny * off;
+       const z = buz * ca + bvz * sa + bnz * off;
+       const l = Math.sqrt(x * x + y * y + z * z);
+-      pt(x / l * R, y / l * R, z / l * R, p);
++      const rr = baseR * radial;
++      pt(x / l * rr, y / l * rr, z / l * rr, p);
+       const zr = p[2];
+       const depth = (zr / R + 1) / 2;
+       const j = buf.count++;
+diff --git a/node_modules/expo-thinking-orbs/lib/module/presets.js b/node_modules/expo-thinking-orbs/lib/module/presets.js
+index f2a8c5f..6198a3e 100644
+--- a/node_modules/expo-thinking-orbs/lib/module/presets.js
++++ b/node_modules/expo-thinking-orbs/lib/module/presets.js
+@@ -23,7 +23,8 @@ export const STATE_TO_MODE = {
+   solving: 'rubik',
+   listening: 'wave',
+   composing: 'ribbon',
+-  shaping: 'morph'
++  shaping: 'morph',
++  breathing: 'ring'
+ };
+ 
+ /**
+@@ -116,6 +117,30 @@ const PRESETS = {
+       }
+     }
+   },
++  ring: {
++    64: {
++      speed: 3.24,
++      count: 0.25,
++      size: 0.956,
++      extra: {
++        spin: 0,
++        bandMul: 3.627,
++        wobMul: 0.368,
++        faceOn: 1
++      }
++    },
++    20: {
++      speed: 3.78,
++      count: 0.028,
++      size: 1.622,
++      extra: {
++        spin: 0,
++        bandMul: 3.968,
++        wobMul: 0.565,
++        faceOn: 1
++      }
++    }
++  },
+   morph: {
+     64: {
+       speed: 2.405,
+diff --git a/node_modules/expo-thinking-orbs/lib/module/theme.js b/node_modules/expo-thinking-orbs/lib/module/theme.js
+index eacb1be..93c66eb 100644
+--- a/node_modules/expo-thinking-orbs/lib/module/theme.js
++++ b/node_modules/expo-thinking-orbs/lib/module/theme.js
+@@ -22,6 +22,7 @@ export const LABELS = {
+   solving: 'Solving…',
+   listening: 'Listening…',
+   composing: 'Composing…',
+-  shaping: 'Shaping…'
++  shaping: 'Shaping…',
++  breathing: 'Ready'
+ };
+ //# sourceMappingURL=theme.js.map
+\ No newline at end of file
+diff --git a/node_modules/expo-thinking-orbs/lib/typescript/commonjs/src/presets.d.ts b/node_modules/expo-thinking-orbs/lib/typescript/commonjs/src/presets.d.ts
+index 8e59377..3febd42 100644
+--- a/node_modules/expo-thinking-orbs/lib/typescript/commonjs/src/presets.d.ts
++++ b/node_modules/expo-thinking-orbs/lib/typescript/commonjs/src/presets.d.ts
+@@ -1,6 +1,6 @@
+ import type { ModeOpts } from './engine/profiles';
+ import type { OrbSize, OrbState } from './types';
+-export type ModeKey = 'orbits' | 'globe' | 'rubik' | 'wave' | 'ribbon' | 'morph' | 'voice';
++export type ModeKey = 'orbits' | 'globe' | 'rubik' | 'wave' | 'ribbon' | 'ring' | 'morph' | 'voice';
+ /**
+  * The modes reachable from an {@linkcode OrbState}. `voice` is excluded by
+  * construction: it is not a state's animation but the voice shell, driven
+diff --git a/node_modules/expo-thinking-orbs/lib/typescript/commonjs/src/types.d.ts b/node_modules/expo-thinking-orbs/lib/typescript/commonjs/src/types.d.ts
+index 5c4cd68..9794325 100644
+--- a/node_modules/expo-thinking-orbs/lib/typescript/commonjs/src/types.d.ts
++++ b/node_modules/expo-thinking-orbs/lib/typescript/commonjs/src/types.d.ts
+@@ -15,7 +15,7 @@ import type { SharedValue } from 'react-native-reanimated';
+  * than it does here, and these six are a faithful port that should not
+  * shift under anyone.
+  */
+-export type OrbState = 'working' | 'searching' | 'solving' | 'listening' | 'composing' | 'shaping';
++export type OrbState = 'working' | 'searching' | 'solving' | 'listening' | 'composing' | 'shaping' | 'breathing';
+ /**
+  * Internal design size. Two tunings ship — 64 (chat-avatar scale) and
+  * 20 (inline-text scale) — each with its own dot count, dot size and
+diff --git a/node_modules/expo-thinking-orbs/lib/typescript/module/src/presets.d.ts b/node_modules/expo-thinking-orbs/lib/typescript/module/src/presets.d.ts
+index 8e59377..3febd42 100644
+--- a/node_modules/expo-thinking-orbs/lib/typescript/module/src/presets.d.ts
++++ b/node_modules/expo-thinking-orbs/lib/typescript/module/src/presets.d.ts
+@@ -1,6 +1,6 @@
+ import type { ModeOpts } from './engine/profiles';
+ import type { OrbSize, OrbState } from './types';
+-export type ModeKey = 'orbits' | 'globe' | 'rubik' | 'wave' | 'ribbon' | 'morph' | 'voice';
++export type ModeKey = 'orbits' | 'globe' | 'rubik' | 'wave' | 'ribbon' | 'ring' | 'morph' | 'voice';
+ /**
+  * The modes reachable from an {@linkcode OrbState}. `voice` is excluded by
+  * construction: it is not a state's animation but the voice shell, driven
+diff --git a/node_modules/expo-thinking-orbs/lib/typescript/module/src/types.d.ts b/node_modules/expo-thinking-orbs/lib/typescript/module/src/types.d.ts
+index 5c4cd68..9794325 100644
+--- a/node_modules/expo-thinking-orbs/lib/typescript/module/src/types.d.ts
++++ b/node_modules/expo-thinking-orbs/lib/typescript/module/src/types.d.ts
+@@ -15,7 +15,7 @@ import type { SharedValue } from 'react-native-reanimated';
+  * than it does here, and these six are a faithful port that should not
+  * shift under anyone.
+  */
+-export type OrbState = 'working' | 'searching' | 'solving' | 'listening' | 'composing' | 'shaping';
++export type OrbState = 'working' | 'searching' | 'solving' | 'listening' | 'composing' | 'shaping' | 'breathing';
+ /**
+  * Internal design size. Two tunings ship — 64 (chat-avatar scale) and
+  * 20 (inline-text scale) — each with its own dot count, dot size and
+diff --git a/node_modules/expo-thinking-orbs/src/engine/profiles.ts b/node_modules/expo-thinking-orbs/src/engine/profiles.ts
+index 8ea197a..79c3859 100644
+--- a/node_modules/expo-thinking-orbs/src/engine/profiles.ts
++++ b/node_modules/expo-thinking-orbs/src/engine/profiles.ts
+@@ -122,6 +122,15 @@ export const BASE_PROFILES: Record<string, ModeOpts> = {
+     rsPow: 0.6,
+     rMin: 0.3,
+   },
++  ring: {
++    lanes: 5,
++    segs: 88,
++    ghostN: 150,
++    rBase: 1.1,
++    rDepth: 1.7,
++    rsPow: 0.6,
++    rMin: 0.3,
++  },
+   morph: {
+     rDot: 0.021,
+     iconD: 1,
+diff --git a/node_modules/expo-thinking-orbs/src/engine/registry.ts b/node_modules/expo-thinking-orbs/src/engine/registry.ts
+index aa0b445..02f1e31 100644
+--- a/node_modules/expo-thinking-orbs/src/engine/registry.ts
++++ b/node_modules/expo-thinking-orbs/src/engine/registry.ts
+@@ -24,6 +24,7 @@ export const MODES: Record<ModeKey, ModeImpl> = {
+   rubik: { precompute: precomputeRubik, build: buildRubik },
+   wave: { precompute: precomputeWave, build: buildWave },
+   ribbon: { precompute: precomputeRibbon, build: buildRibbon },
++  ring: { precompute: precomputeRibbon, build: buildRibbon },
+   morph: { precompute: precomputeMorph, build: buildMorph },
+   voice: { precompute: precomputeVoice, build: buildVoice },
+ };
+diff --git a/node_modules/expo-thinking-orbs/src/engine/ribbon.ts b/node_modules/expo-thinking-orbs/src/engine/ribbon.ts
+index f9ac5ec..9a91d5c 100644
+--- a/node_modules/expo-thinking-orbs/src/engine/ribbon.ts
++++ b/node_modules/expo-thinking-orbs/src/engine/ribbon.ts
+@@ -94,9 +94,11 @@ export function buildRibbon(
+   // spin scales the 3D tumble; spin=0 freezes the band's orientation,
+   // leaving only the traveling undulation
+   const spin = o.spin ?? 1;
++  const camTilt = 0.3;
++  const faceOn = (o.faceOn ?? 0) > 0;
+   const pt = makeProj(
+     t * 0.1 * spin + dyn.yaw,
+-    0.3 + dyn.pitch,
++    camTilt + dyn.pitch,
+     cx,
+     cy,
+     1,
+@@ -107,6 +109,8 @@ export function buildRibbon(
+   const rDepth = o.rDepth ?? 1.7;
+   const wobMul = o.wobMul ?? 1;
+   const ghostRadius = 0.8 * rs;
++  const wobAmp = 0.23 * wobMul;
++  const baseR = faceOn ? R / (1 + 0.85 * wobAmp) : R;
+ 
+   const p = new Float32Array(3);
+   const xs = buf.xs;
+@@ -131,7 +135,7 @@ export function buildRibbon(
+ 
+   // the band plane, precessing (frozen when spin=0)
+   const ya = t * 0.24 * spin;
+-  const ta = 0.55 + 0.3 * Math.sin(t * 0.18) * spin;
++  const ta = faceOn ? -camTilt : 0.55 + 0.3 * Math.sin(t * 0.18) * spin;
+   const bux = Math.cos(ya);
+   const buy = 0;
+   const buz = Math.sin(ya);
+@@ -157,12 +161,14 @@ export function buildRibbon(
+         (0.16 * Math.sin(a * 3 - t * 1.7 + w * 0.22) +
+           0.07 * Math.sin(a * 5 + t * 1.1)) *
+         wobMul;
+-      const off = laneOff + wob;
++      const radial = faceOn ? 1 + wob : 1;
++      const off = faceOn ? laneOff : laneOff + wob;
+       const x = bux * ca + bvx * sa + bnx * off;
+       const y = buy * ca + bvy * sa + bny * off;
+       const z = buz * ca + bvz * sa + bnz * off;
+       const l = Math.sqrt(x * x + y * y + z * z);
+-      pt((x / l) * R, (y / l) * R, (z / l) * R, p);
++      const rr = baseR * radial;
++      pt((x / l) * rr, (y / l) * rr, (z / l) * rr, p);
+       const zr = p[2];
+       const depth = (zr / R + 1) / 2;
+       const j = buf.count++;
+diff --git a/node_modules/expo-thinking-orbs/src/presets.ts b/node_modules/expo-thinking-orbs/src/presets.ts
+index f6dafdf..e9d628c 100644
+--- a/node_modules/expo-thinking-orbs/src/presets.ts
++++ b/node_modules/expo-thinking-orbs/src/presets.ts
+@@ -12,7 +12,7 @@ import { BASE_PROFILES, scaleCounts, scaleRadii } from './engine/profiles';
+ import type { OrbSize, OrbState } from './types';
+ 
+ export type ModeKey =
+-  'orbits' | 'globe' | 'rubik' | 'wave' | 'ribbon' | 'morph' | 'voice';
++  'orbits' | 'globe' | 'rubik' | 'wave' | 'ribbon' | 'ring' | 'morph' | 'voice';
+ 
+ /**
+  * The modes reachable from an {@linkcode OrbState}. `voice` is excluded by
+@@ -28,6 +28,7 @@ export const STATE_TO_MODE: Record<OrbState, StateModeKey> = {
+   listening: 'wave',
+   composing: 'ribbon',
+   shaping: 'morph',
++  breathing: 'ring',
+ };
+ 
+ /**
+@@ -91,6 +92,20 @@ const PRESETS: Record<StateModeKey, Record<OrbSize, Preset>> = {
+       extra: { spin: 0, bandMul: 4.94, wobMul: 1 },
+     },
+   },
++  ring: {
++    64: {
++      speed: 3.24,
++      count: 0.25,
++      size: 0.956,
++      extra: { spin: 0, bandMul: 3.627, wobMul: 0.368, faceOn: 1 },
++    },
++    20: {
++      speed: 3.78,
++      count: 0.028,
++      size: 1.622,
++      extra: { spin: 0, bandMul: 3.968, wobMul: 0.565, faceOn: 1 },
++    },
++  },
+   morph: {
+     64: { speed: 2.405, count: 0.54, size: 0.395, extra: { spread: 1.45 } },
+     20: { speed: 2.08, count: 0.53, size: 1.011, extra: { spread: 1.45 } },
+diff --git a/node_modules/expo-thinking-orbs/src/theme.ts b/node_modules/expo-thinking-orbs/src/theme.ts
+index 0668c83..25556c6 100644
+--- a/node_modules/expo-thinking-orbs/src/theme.ts
++++ b/node_modules/expo-thinking-orbs/src/theme.ts
+@@ -23,4 +23,5 @@ export const LABELS: Record<OrbState, string> = {
+   listening: 'Listening…',
+   composing: 'Composing…',
+   shaping: 'Shaping…',
++  breathing: 'Ready',
+ };
+diff --git a/node_modules/expo-thinking-orbs/src/types.ts b/node_modules/expo-thinking-orbs/src/types.ts
+index ae0e918..29194ec 100644
+--- a/node_modules/expo-thinking-orbs/src/types.ts
++++ b/node_modules/expo-thinking-orbs/src/types.ts
+@@ -19,7 +19,13 @@ import type { SharedValue } from 'react-native-reanimated';
+  * shift under anyone.
+  */
+ export type OrbState =
+-  'working' | 'searching' | 'solving' | 'listening' | 'composing' | 'shaping';
++  | 'working'
++  | 'searching'
++  | 'solving'
++  | 'listening'
++  | 'composing'
++  | 'shaping'
++  | 'breathing';
+ 
+ /**
+  * Internal design size. Two tunings ship — 64 (chat-avatar scale) and

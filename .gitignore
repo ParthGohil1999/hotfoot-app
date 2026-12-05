@@ -31,7 +31,11 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# editor
+.cursor/
 
 # typescript
 *.tsbuildinfo
@@ -41,6 +45,11 @@ example
 # generated native folders
 /ios
 /android
+
+web/.next/
+web/.npm-cache/
+.npm-cache/
+functions/lib/
 
 # cactus native build artifacts
 src/modules/cactus/build/

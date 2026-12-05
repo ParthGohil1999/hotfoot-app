@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { createCactusEngine } from './cactus-engine';
+import { createExecutorchEngine } from './executorch-engine';
 import { noopEngine } from './noop-engine';
 import type { InferenceEngine } from './types';
 
@@ -10,7 +10,7 @@ let singleton: InferenceEngine | null = null;
 
 export function getInferenceEngine(): InferenceEngine {
   if (!singleton) {
-    singleton = Platform.OS === 'web' ? noopEngine : createCactusEngine();
+    singleton = Platform.OS === 'web' ? noopEngine : createExecutorchEngine();
   }
   return singleton;
 }

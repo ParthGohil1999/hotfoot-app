@@ -1,0 +1,98 @@
+[
+  {
+    "id": "social-hiii",
+    "input": "Hiii",
+    "expectSocial": "greeting"
+  },
+  {
+    "id": "social-thanks",
+    "input": "thank you",
+    "expectSocial": "thanks"
+  },
+  {
+    "id": "social-bye",
+    "input": "bye",
+    "expectSocial": "bye"
+  },
+  {
+    "id": "memory-ask",
+    "input": "what did I say about the project?",
+    "expectMemory": true
+  },
+  {
+    "id": "trap-schedule",
+    "reply": "Hi Again! How do your plans look tomorrow morning dear friend?",
+    "userText": "Hiii",
+    "tiny": true,
+    "expectGrounded": false
+  },
+  {
+    "id": "trap-plans",
+    "reply": "Your plans tomorrow look busy.",
+    "userText": "hello",
+    "tiny": true,
+    "expectGrounded": false
+  },
+  {
+    "id": "grounded-greeting-template",
+    "reply": "Hi! How can I help you today?",
+    "userText": "Hiii",
+    "tiny": true,
+    "skipVerify": true,
+    "expectGrounded": true
+  },
+  {
+    "id": "tool-fact-ok",
+    "reply": "It is 72°F in Boston.",
+    "userText": "weather in Boston",
+    "toolFact": "Boston: 72°F, clear",
+    "expectGrounded": true
+  },
+  {
+    "id": "tool-fact-bad-number",
+    "reply": "It is 99°F in Boston.",
+    "userText": "weather in Boston",
+    "toolFact": "Boston: 72°F, clear",
+    "expectGrounded": false,
+    "expectFallback": "tool_fact"
+  },
+  {
+    "id": "memory-overlap-ok",
+    "reply": "You mentioned wanting to ship the feature by Friday.",
+    "userText": "what did I say about shipping",
+    "memoryTurn": true,
+    "ragChunks": [{ "content": "I want to ship the feature by Friday if we can.", "score": 0.42 }],
+    "expectGrounded": true
+  },
+  {
+    "id": "memory-overlap-fail",
+    "reply": "You said the launch is next month in Paris.",
+    "userText": "what did I say",
+    "memoryTurn": true,
+    "ragChunks": [{ "content": "I want to ship the feature by Friday.", "score": 0.42 }],
+    "expectGrounded": false
+  },
+  {
+    "id": "open-chat-ok",
+    "reply": "Sure, I can help with that.",
+    "userText": "can you help me write a short note",
+    "tiny": false,
+    "expectGrounded": true
+  },
+  {
+    "id": "factual-hallucination-fail",
+    "reply": "VertIOVER adalah versi terbaru dari software Vert.io.",
+    "userText": "what is vertiover 16",
+    "factualTurn": true,
+    "evidenceTexts": ["Vertiover 16 appears in release notes as an internal codename."],
+    "expectGrounded": false
+  },
+  {
+    "id": "factual-evidence-ok",
+    "reply": "Vertiover 16 appears in release notes as an internal codename.",
+    "userText": "what is vertiover 16",
+    "factualTurn": true,
+    "evidenceTexts": ["Vertiover 16 appears in release notes as an internal codename."],
+    "expectGrounded": true
+  }
+]
