@@ -6,6 +6,7 @@ import { STARTER_MODELS, resolveEtConfig } from '@/lib/models/et-catalog';
 import { isToolCapable } from '@/lib/models/capabilities';
 import { isDegenerateText, isScriptSoup, isTrainingLeak, isWordSalad, LONG_FORM_MAX_WORDS, countWords, polishLongFormReply, sanitizeChatReply, visibleChatReply } from '@/lib/inference/guardrails';
 import { logChat } from '@/lib/log';
+import { beginAppTiming } from '@/lib/research/app-timing';
 import { noopEngine } from './noop-engine';
 import type {
   CompleteResult,
@@ -273,20 +274,27 @@ export function createExecutorchEngine(): InferenceEngine {
         });
       });
       if (currentImages.length) logChat('vlm image', { count: currentImages.length, path: currentImages[0]?.slice(0, 160) });
+      const timing = beginAppTiming(llm, row.slug, currentImages.length, llmTools?.length ?? 0);
       const started = Date.now();
       try {
         let response: string;
         try {
-          response = await llm.generate(chat, llmTools);
+          response = await (timing
+            ? timing.attempt('requested', () => llm.generate(chat, llmTools))
+            : llm.generate(chat, llmTools));
         } catch (first) {
           const msg = first instanceof Error ? first.message : String(first);
           const textOnly = chat.map(({ role, content }) => ({ role, content }));
           if (currentImages.length && /read image|invalid argument/i.test(msg)) {
             logChat('complete retry without image', { error: msg, slug: row.slug });
-            response = await llm.generate(textOnly, llmTools);
+            response = await (timing
+              ? timing.attempt('without_image', () => llm.generate(textOnly, llmTools))
+              : llm.generate(textOnly, llmTools));
           } else if (llmTools?.length) {
             logChat('complete retry without tools', { error: msg, slug: row.slug });
-            response = await llm.generate(chat);
+            response = await (timing
+              ? timing.attempt('without_tools', () => llm.generate(chat))
+              : llm.generate(chat));
           } else {
             throw first;
           }
@@ -339,6 +347,7 @@ export function createExecutorchEngine(): InferenceEngine {
           error: e instanceof Error ? e.message : String(e),
         };
       } finally {
+        timing?.finish(stoppedEarly, stopReason);
         tokenSink = undefined;
       }
     },

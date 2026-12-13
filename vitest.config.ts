@@ -12,6 +12,7 @@ export default defineConfig({
       'src/lib/schedule/__tests__/**/*.test.ts',
       'src/lib/mail/__tests__/**/*.test.ts',
       'src/lib/voice/__tests__/**/*.test.ts',
+      'src/lib/research/*.test.ts',
     ],
     css: false,
   },

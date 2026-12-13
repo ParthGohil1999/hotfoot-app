@@ -1,0 +1,550 @@
+diff --git a/node_modules/react-native-executorch/common/rnexecutorch/host_objects/ModelHostObject.h b/node_modules/react-native-executorch/common/rnexecutorch/host_objects/ModelHostObject.h
+index cb83135..6574424 100644
+--- a/node_modules/react-native-executorch/common/rnexecutorch/host_objects/ModelHostObject.h
++++ b/node_modules/react-native-executorch/common/rnexecutorch/host_objects/ModelHostObject.h
+@@ -134,6 +134,16 @@ public:
+                                        promiseHostFunction<&Model::generate>,
+                                        "generate"));
+ 
++      addFunctions(JSI_EXPORT_FUNCTION(
++          ModelHostObject<Model>,
++          synchronousHostFunction<&Model::setWingmanResearchTrace>,
++          "setWingmanResearchTrace"));
++
++      addFunctions(JSI_EXPORT_FUNCTION(
++          ModelHostObject<Model>,
++          synchronousHostFunction<&Model::getWingmanResearchTrace>,
++          "getWingmanResearchTrace"));
++
+       addFunctions(JSI_EXPORT_FUNCTION(
+           ModelHostObject<Model>, synchronousHostFunction<&Model::interrupt>,
+           "interrupt"));
+diff --git a/node_modules/react-native-executorch/common/rnexecutorch/models/llm/LLM.cpp b/node_modules/react-native-executorch/common/rnexecutorch/models/llm/LLM.cpp
+index 924bba9..c81373c 100644
+--- a/node_modules/react-native-executorch/common/rnexecutorch/models/llm/LLM.cpp
++++ b/node_modules/react-native-executorch/common/rnexecutorch/models/llm/LLM.cpp
+@@ -55,6 +55,7 @@ LLM::LLM(const std::string &modelSource, const std::string &tokenizerSource,
+ 
+ std::string LLM::generate(std::string input,
+                           std::shared_ptr<jsi::Function> callback) {
++  llm::WingmanResearchTrace::Request trace(wingmanResearchTrace_);
+   if (!runner_ || !runner_->is_loaded()) {
+     throw RnExecutorchError(RnExecutorchErrorCode::ModuleNotLoaded,
+                             "Runner is not loaded");
+@@ -70,16 +71,18 @@ std::string LLM::generate(std::string input,
+   };
+ 
+   auto config = llm::GenerationConfig{.echo = false, .warming = false};
+-  auto error = runner_->generate(input, config, nativeCallback, {});
++  auto error = runner_->generate(input, config, nativeCallback, {}, trace.get());
+   if (error != Error::Ok) {
+     throw RnExecutorchError(error, "Failed to generate text");
+   }
++  trace.complete();
+   return output;
+ }
+ 
+ std::string LLM::generateMultimodal(std::string prompt,
+                                     std::shared_ptr<jsi::Function> callback,
+                                     MultimodalInputs mutlimodalInputs) {
++  llm::WingmanResearchTrace::Request trace(wingmanResearchTrace_);
+   if (!runner_ || !runner_->is_loaded()) {
+     throw RnExecutorchError(RnExecutorchErrorCode::ModuleNotLoaded,
+                             "Runner is not loaded");
+@@ -160,10 +163,11 @@ std::string LLM::generateMultimodal(std::string prompt,
+     }
+   };
+ 
+-  auto error = runner_->generate(inputs, nativeCallback);
++  auto error = runner_->generate(inputs, nativeCallback, {}, trace.get());
+   if (error != Error::Ok) {
+     throw RnExecutorchError(error, "Failed to generate multimodal response");
+   }
++  trace.complete();
+   return output;
+ }
+ 
+@@ -176,6 +180,7 @@ void LLM::interrupt() {
+ }
+ 
+ void LLM::reset() {
++  wingmanResearchTrace_.reset();
+   if (!runner_ || !runner_->is_loaded()) {
+     throw RnExecutorchError(RnExecutorchErrorCode::ModuleNotLoaded,
+                             "Can't reset a model that's not loaded");
+@@ -296,7 +301,16 @@ int32_t LLM::getMaxContextLength() const {
+   return runner_->get_max_context_length();
+ }
+ 
++void LLM::setWingmanResearchTrace(bool enabled) {
++  wingmanResearchTrace_.setEnabled(enabled);
++}
++
++std::string LLM::getWingmanResearchTrace() const {
++  return wingmanResearchTrace_.get();
++}
++
+ void LLM::unload() noexcept {
++  wingmanResearchTrace_.setEnabled(false);
+   runner_.reset(nullptr);
+   BaseModel::unload();
+ }
+diff --git a/node_modules/react-native-executorch/common/rnexecutorch/models/llm/LLM.h b/node_modules/react-native-executorch/common/rnexecutorch/models/llm/LLM.h
+index 4b70873..5b1f778 100644
+--- a/node_modules/react-native-executorch/common/rnexecutorch/models/llm/LLM.h
++++ b/node_modules/react-native-executorch/common/rnexecutorch/models/llm/LLM.h
+@@ -43,9 +43,12 @@ public:
+   void setRepetitionPenalty(float repetitionPenalty);
+   void setTimeInterval(size_t timeInterval);
+   int32_t getMaxContextLength() const;
++  void setWingmanResearchTrace(bool enabled);
++  std::string getWingmanResearchTrace() const;
+ 
+ private:
+   std::unique_ptr<::executorch::extension::llm::BaseLLMRunner> runner_;
++  ::executorch::extension::llm::WingmanResearchTrace wingmanResearchTrace_;
+ };
+ } // namespace models::llm
+ 
+diff --git a/node_modules/react-native-executorch/common/runner/base_llm_runner.cpp b/node_modules/react-native-executorch/common/runner/base_llm_runner.cpp
+index 7229d64..9ff5090 100644
+--- a/node_modules/react-native-executorch/common/runner/base_llm_runner.cpp
++++ b/node_modules/react-native-executorch/common/runner/base_llm_runner.cpp
+@@ -89,13 +89,14 @@ Error BaseLLMRunner::load() {
+ Error BaseLLMRunner::generate(
+     const std::string &prompt, const GenerationConfig &generation_config,
+     std::function<void(const std::string &)> token_callback,
+-    std::function<void(const Stats &)> stats_callback) {
++    std::function<void(const Stats &)> stats_callback,
++    WingmanResearchTrace::Request *trace) {
+ 
+   ET_CHECK_OR_RETURN_ERROR(!prompt.empty(), InvalidArgument,
+                            "Prompt cannot be null");
+ 
+   std::vector<MultimodalInput> inputs = {make_text_input(prompt)};
+-  auto err = generate_internal(inputs, token_callback);
++  auto err = generate_internal(inputs, token_callback, trace);
+ 
+   if (stats_callback) {
+     stats_callback(stats_);
+@@ -107,9 +108,10 @@ Error BaseLLMRunner::generate(
+ Error BaseLLMRunner::generate(
+     const std::vector<MultimodalInput> &inputs,
+     std::function<void(const std::string &)> token_callback,
+-    std::function<void(const Stats &)> stats_callback) {
++    std::function<void(const Stats &)> stats_callback,
++    WingmanResearchTrace::Request *trace) {
+ 
+-  auto err = generate_internal(inputs, token_callback);
++  auto err = generate_internal(inputs, token_callback, trace);
+ 
+   if (stats_callback) {
+     stats_callback(stats_);
+diff --git a/node_modules/react-native-executorch/common/runner/base_llm_runner.h b/node_modules/react-native-executorch/common/runner/base_llm_runner.h
+index 82de49b..a4451be 100644
+--- a/node_modules/react-native-executorch/common/runner/base_llm_runner.h
++++ b/node_modules/react-native-executorch/common/runner/base_llm_runner.h
+@@ -5,6 +5,7 @@
+ #include "irunner.h"
+ #include "multimodal_input.h"
+ #include "stats.h"
++#include "wingman_research_trace.h"
+ #include <cstdint>
+ #include <executorch/extension/module/module.h>
+ #include <functional>
+@@ -33,16 +34,19 @@ public:
+   generate(const std::string &prompt,
+            const GenerationConfig &generation_config = {},
+            std::function<void(const std::string &)> token_callback = {},
+-           std::function<void(const Stats &)> stats_callback = {});
++           std::function<void(const Stats &)> stats_callback = {},
++           WingmanResearchTrace::Request *trace = nullptr);
+ 
+   ::executorch::runtime::Error
+   generate(const std::vector<MultimodalInput> &inputs,
+            std::function<void(const std::string &)> token_callback = {},
+-           std::function<void(const Stats &)> stats_callback = {});
++           std::function<void(const Stats &)> stats_callback = {},
++           WingmanResearchTrace::Request *trace = nullptr);
+ 
+   virtual ::executorch::runtime::Error generate_internal(
+       const std::vector<MultimodalInput> &inputs,
+-      std::function<void(const std::string &)> token_callback) = 0;
++      std::function<void(const std::string &)> token_callback,
++      WingmanResearchTrace::Request *trace = nullptr) = 0;
+ 
+   void stop();
+   void reset();
+diff --git a/node_modules/react-native-executorch/common/runner/multimodal_runner.cpp b/node_modules/react-native-executorch/common/runner/multimodal_runner.cpp
+index 084a7ef..c3eb0e2 100644
+--- a/node_modules/react-native-executorch/common/runner/multimodal_runner.cpp
++++ b/node_modules/react-native-executorch/common/runner/multimodal_runner.cpp
+@@ -73,7 +73,8 @@ Error MultimodalRunner::load_subcomponents() {
+ 
+ Error MultimodalRunner::generate_internal(
+     const std::vector<MultimodalInput> &inputs,
+-    std::function<void(const std::string &)> token_callback) {
++    std::function<void(const std::string &)> token_callback,
++    WingmanResearchTrace::Request *trace) {
+ 
+   if (inputs.empty()) {
+     return Error::InvalidArgument;
+@@ -83,7 +84,13 @@ Error MultimodalRunner::generate_internal(
+   }
+ 
+   stats_.inference_start_ms = time_in_ms();
++  if (trace) {
++    trace->prefillBegin();
++  }
+   auto prefill_result = mm_prefiller_->prefill(inputs, pos_);
++  if (trace) {
++    mm_token_generator_->record_prefill_result(*trace, prefill_result);
++  }
+   if (!prefill_result.ok())
+     return prefill_result.error();
+   uint64_t prefill_next_token = prefill_result.get();
+@@ -113,7 +120,7 @@ Error MultimodalRunner::generate_internal(
+   auto generate_result = mm_token_generator_->generate(
+       seed_tokens, pos_,
+       static_cast<uint64_t>(std::max(0, resolved_max_new - 1)),
+-      wrapped_callback);
++      wrapped_callback, trace);
+ 
+   if (!generate_result.ok())
+     return generate_result.error();
+diff --git a/node_modules/react-native-executorch/common/runner/multimodal_runner.h b/node_modules/react-native-executorch/common/runner/multimodal_runner.h
+index c6180c5..98f91d1 100644
+--- a/node_modules/react-native-executorch/common/runner/multimodal_runner.h
++++ b/node_modules/react-native-executorch/common/runner/multimodal_runner.h
+@@ -25,7 +25,8 @@ public:
+ 
+   ::executorch::runtime::Error generate_internal(
+       const std::vector<MultimodalInput> &inputs,
+-      std::function<void(const std::string &)> token_callback) override;
++      std::function<void(const std::string &)> token_callback,
++      WingmanResearchTrace::Request *trace = nullptr) override;
+ 
+ protected:
+   ::executorch::runtime::Error load_subcomponents() override;
+diff --git a/node_modules/react-native-executorch/common/runner/text_runner.cpp b/node_modules/react-native-executorch/common/runner/text_runner.cpp
+index bbcc0d8..f60bfe2 100644
+--- a/node_modules/react-native-executorch/common/runner/text_runner.cpp
++++ b/node_modules/react-native-executorch/common/runner/text_runner.cpp
+@@ -53,7 +53,8 @@ Error TextRunner::load_subcomponents() {
+ 
+ Error TextRunner::generate_internal(
+     const std::vector<MultimodalInput> &inputs,
+-    std::function<void(const std::string &)> token_callback) {
++    std::function<void(const std::string &)> token_callback,
++    WingmanResearchTrace::Request *trace) {
+ 
+   if (inputs.empty()) {
+     return Error::InvalidArgument;
+@@ -122,7 +123,13 @@ Error TextRunner::generate_internal(
+   if (config_.echo)
+     wrapped_callback(prompt);
+ 
++  if (trace) {
++    trace->prefillBegin();
++  }
+   auto prefill_res = text_prefiller_->prefill(prompt_tokens, pos_);
++  if (trace) {
++    text_token_generator_->record_prefill_result(*trace, prefill_res);
++  }
+   stats_.first_token_ms = time_in_ms();
+   stats_.prompt_eval_end_ms = time_in_ms();
+   ET_CHECK_OK_OR_RETURN_ERROR(prefill_res.error());
+@@ -138,7 +145,7 @@ Error TextRunner::generate_internal(
+ 
+   prompt_tokens.push_back(cur_token);
+   int64_t num_generated = ET_UNWRAP(text_token_generator_->generate(
+-      prompt_tokens, pos_, max_new_tokens - 1, wrapped_callback));
++      prompt_tokens, pos_, max_new_tokens - 1, wrapped_callback, trace));
+ 
+   pos_ += num_generated;
+   stats_.inference_end_ms = time_in_ms();
+diff --git a/node_modules/react-native-executorch/common/runner/text_runner.h b/node_modules/react-native-executorch/common/runner/text_runner.h
+index 096d349..b2b7b48 100644
+--- a/node_modules/react-native-executorch/common/runner/text_runner.h
++++ b/node_modules/react-native-executorch/common/runner/text_runner.h
+@@ -19,7 +19,8 @@ public:
+ 
+   ::executorch::runtime::Error generate_internal(
+       const std::vector<MultimodalInput> &inputs,
+-      std::function<void(const std::string &)> token_callback) override;
++      std::function<void(const std::string &)> token_callback,
++      WingmanResearchTrace::Request *trace = nullptr) override;
+ 
+ protected:
+   ::executorch::runtime::Error load_subcomponents() override;
+diff --git a/node_modules/react-native-executorch/common/runner/text_token_generator.h b/node_modules/react-native-executorch/common/runner/text_token_generator.h
+index 241758e..cf7e2ab 100644
+--- a/node_modules/react-native-executorch/common/runner/text_token_generator.h
++++ b/node_modules/react-native-executorch/common/runner/text_token_generator.h
+@@ -13,6 +13,7 @@
+ #include "stats.h"
+ #include "text_decoder_runner.h"
+ #include "util.h"
++#include "wingman_research_trace.h"
+ #include <executorch/extension/tensor/tensor.h>
+ #include <pytorch/tokenizers/hf_tokenizer.h>
+ #include <rnexecutorch/Error.h>
+@@ -38,6 +39,17 @@ public:
+ 
+   virtual ~TextTokenGenerator() = default;
+ 
++  void record_prefill_result(
++      WingmanResearchTrace::Request &trace,
++      const ::executorch::runtime::Result<uint64_t> &result) const {
++    if (result.ok()) {
++      const auto seed = result.get();
++      trace.prefillReturned(seed, eos_ids_->contains(seed));
++    } else {
++      trace.prefillReturned(std::nullopt, false);
++    }
++  }
++
+   /**
+    * Token generation loop.
+    * @param tokens The first token generated by prefill, if using kv cache. Else
+@@ -50,11 +62,13 @@ public:
+    * random predictions, while a lower temperature results in more deterministic
+    * predictions.
+    * @param token_callback what to do after a token is generated.
++   * @param trace optional research trace for this request.
+    * @return how many tokens are generated.
+    */
+   inline ::executorch::runtime::Result<int64_t> generate(
+       std::vector<uint64_t> tokens, int64_t start_pos, uint64_t max_new_tokens,
+-      const std::function<void(const std::string &)> &token_callback = {}) {
++      const std::function<void(const std::string &)> &token_callback = {},
++      WingmanResearchTrace::Request *trace = nullptr) {
+     ET_CHECK_MSG(!tokens.empty(),
+                  "Token generation loop shouldn't take empty tokens");
+     int64_t pos = start_pos; // position in the sequence
+@@ -103,6 +117,9 @@ public:
+       cur_token = text_decoder_runner_->logits_to_token(logits_tensor,
+                                                         generated_tokens);
+       stats_->on_sampling_end();
++      if (trace) {
++        trace->sampled(cur_token, eos_ids_->contains(cur_token));
++      }
+ 
+       pos++;
+       generated_tokens.push_back(cur_token);
+diff --git a/node_modules/react-native-executorch/common/runner/wingman_research_trace.h b/node_modules/react-native-executorch/common/runner/wingman_research_trace.h
+new file mode 100644
+index 0000000..9069421
+--- /dev/null
++++ b/node_modules/react-native-executorch/common/runner/wingman_research_trace.h
+@@ -0,0 +1,210 @@
++#pragma once
++
++#include <atomic>
++#include <chrono>
++#include <cstddef>
++#include <cstdint>
++#include <locale>
++#include <mutex>
++#include <optional>
++#include <sstream>
++#include <string>
++#include <vector>
++
++namespace executorch::extension::llm {
++
++// One opt-in, in-memory trace per model. The recorder only sees sampled IDs,
++// never input IDs, prompts, media, or decoded pieces.
++class WingmanResearchTrace {
++public:
++  static constexpr std::size_t kMaxSamples = 4096;
++
++  // Only the most recently started request can publish. Its address remains
++  // unique while in scope, even across a reset or a disable/enable cycle.
++  class Request {
++  public:
++    explicit Request(WingmanResearchTrace &owner)
++        : owner_(owner.begin(this) ? &owner : nullptr) {}
++    Request(const Request &) = delete;
++    Request &operator=(const Request &) = delete;
++    ~Request() {
++      if (owner_) {
++        owner_->finish(this, completed_);
++      }
++    }
++
++    Request *get() { return owner_ ? this : nullptr; }
++    void complete() { completed_ = true; }
++
++    void prefillBegin() {
++      const auto now = Clock::now();
++      std::lock_guard lock(owner_->mutex_);
++      if (owner_->active_ == this) {
++        owner_->snapshot_.prefillStartUs = owner_->elapsedUs(now);
++      }
++    }
++
++    // Prefill returns the seed sample, so both events share one timestamp.
++    // An error return has a prefill end but no seed; a throw has neither.
++    void prefillReturned(std::optional<uint64_t> seed, bool eos) {
++      const auto now = Clock::now();
++      std::lock_guard lock(owner_->mutex_);
++      if (owner_->active_ == this) {
++        const auto us = owner_->elapsedUs(now);
++        owner_->snapshot_.prefillEndUs = us;
++        if (seed) {
++          owner_->append(*seed, us, eos);
++        }
++      }
++    }
++
++    void sampled(uint64_t id, bool eos) {
++      const auto now = Clock::now();
++      std::lock_guard lock(owner_->mutex_);
++      if (owner_->active_ == this) {
++        owner_->append(id, owner_->elapsedUs(now), eos);
++      }
++    }
++
++  private:
++    WingmanResearchTrace *const owner_;
++    bool completed_ = false;
++  };
++
++  void setEnabled(bool enabled) {
++    if (!enabled && !enabled_.load()) {
++      return;
++    }
++    std::lock_guard lock(mutex_);
++    if (enabled) {
++      // Allocate only on opt-in, never while sampling a traced token.
++      snapshot_.tokens.reserve(kMaxSamples);
++    }
++    clear();
++    if (!enabled) {
++      std::vector<Sample>().swap(snapshot_.tokens);
++    }
++    enabled_.store(enabled);
++  }
++
++  void reset() {
++    if (enabled_.load()) {
++      std::lock_guard lock(mutex_);
++      clear();
++    }
++  }
++
++  std::string get() const {
++    std::unique_lock lock(mutex_);
++    if (!available_) {
++      return {};
++    }
++    const auto snapshot = snapshot_;
++    lock.unlock();
++    return snapshot.json();
++  }
++
++private:
++  using Clock = std::chrono::steady_clock;
++
++  struct Sample {
++    uint64_t id;
++    int64_t atUs;
++    bool eos;
++  };
++
++  struct Snapshot {
++    std::optional<int64_t> prefillStartUs;
++    std::optional<int64_t> prefillEndUs;
++    bool completed = false;
++    bool truncated = false;
++    std::vector<Sample> tokens;
++
++    std::string json() const {
++      std::ostringstream out;
++      out.imbue(std::locale::classic());
++      const auto timestamp = [&out](std::optional<int64_t> value) {
++        if (value) {
++          out << *value;
++        } else {
++          out << "null";
++        }
++      };
++      out << "{\"version\":1,\"clock\":\"steady_clock\",\"prefill_start_us\":";
++      timestamp(prefillStartUs);
++      out << ",\"prefill_end_us\":";
++      timestamp(prefillEndUs);
++      out << ",\"completed\":" << (completed ? "true" : "false")
++          << ",\"truncated\":" << (truncated ? "true" : "false")
++          << ",\"tokens\":[";
++      bool first = true;
++      for (const auto &token : tokens) {
++        if (!first) {
++          out << ',';
++        }
++        first = false;
++        out << "{\"id\":" << token.id << ",\"at_us\":" << token.atUs
++            << ",\"eos\":" << (token.eos ? "true" : "false") << '}';
++      }
++      out << "]}";
++      return out.str();
++    }
++  };
++
++  bool begin(const Request *request) {
++    if (!enabled_.load()) {
++      return false;
++    }
++    const auto start = Clock::now();
++    std::lock_guard lock(mutex_);
++    if (!enabled_.load()) {
++      return false;
++    }
++    clear();
++    active_ = request;
++    start_ = start;
++    return true;
++  }
++
++  void finish(const Request *request, bool completed) {
++    std::lock_guard lock(mutex_);
++    if (active_ == request) {
++      active_ = nullptr;
++      snapshot_.completed = completed;
++      available_ = true;
++    }
++  }
++
++  // Called with mutex_ held. Only finalized traces are readable.
++  void clear() {
++    active_ = nullptr;
++    available_ = false;
++    snapshot_.prefillStartUs.reset();
++    snapshot_.prefillEndUs.reset();
++    snapshot_.completed = false;
++    snapshot_.truncated = false;
++    snapshot_.tokens.clear();
++  }
++
++  int64_t elapsedUs(Clock::time_point now) const {
++    return std::chrono::duration_cast<std::chrono::microseconds>(now - start_)
++        .count();
++  }
++
++  void append(uint64_t id, int64_t atUs, bool eos) {
++    if (snapshot_.tokens.size() < kMaxSamples) {
++      snapshot_.tokens.push_back({id, atUs, eos});
++    } else {
++      snapshot_.truncated = true;
++    }
++  }
++
++  std::atomic<bool> enabled_{false};
++  mutable std::mutex mutex_;
++  const Request *active_ = nullptr;
++  bool available_ = false;
++  Clock::time_point start_{};
++  Snapshot snapshot_;
++};
++
++} // namespace executorch::extension::llm

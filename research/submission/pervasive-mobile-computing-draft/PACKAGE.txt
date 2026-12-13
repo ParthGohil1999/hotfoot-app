@@ -1,0 +1,13 @@
+Pervasive and Mobile Computing — author-review draft package
+13 December 2026
+
+Upload these files when the journal system asks for them:
+- manuscript.docx    editable article source (single column). A PDF is not an acceptable source file.
+- highlights.docx    separate highlights file. highlights.txt is the same five bullets.
+- Figure_1.pdf       vector schematic of on-handset paths and optional external paths.
+- Figure_2.pdf       vector schematic of the Cactus and ExecuTorch deployment paths.
+
+These two figures are explanatory diagrams. They are not plots of measurements.
+The captions are in the manuscript. The diagrams were prepared with the assistance named in the declaration before the references. Check them before upload.
+
+This package is the current draft. It still needs, from the author: name and affiliation, funding, competing interests, the institution’s ethics outcome, a decision on the raw exports, and confirmation of the AI responsibility sentence. Section 5 reports only the 13 December iPhone exports. Do not upload the Wingman app repository.

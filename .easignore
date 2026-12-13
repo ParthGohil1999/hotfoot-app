@@ -1,0 +1,40 @@
+# Keep the local-only exclusions in sync with .gitignore.
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env
+.env.*
+!.env.example
+.cursor/
+*.tsbuildinfo
+example
+/ios
+/android
+web/.next/
+web/.npm-cache/
+.npm-cache/
+functions/lib/
+src/modules/cactus/build/
+
+# EAS generates native projects from app config. Only the app instrumentation
+# and dependency patches, not manuscript drafts or trial exports, are shipped.
+/.git
+/.claude
+/.vscode
+/research
+/.wingman-native.*

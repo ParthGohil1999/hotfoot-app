@@ -1,0 +1,33 @@
+flowchart LR
+    subgraph phone["Handset"]
+        direction TB
+        access["App launch: identity and onboarding gates"]
+        task["Text, photo, or voice task"]
+        route["Model and tool routing"]
+        store["SQLite / SQLCipher<br/>local records and retrieval"]
+        flows["Workflow management"]
+        files["Provisioned model and auxiliary files"]
+        execute["ExecuTorch runtime<br/>generation, embeddings, STT or TTS"]
+        present["Render answer or play audio"]
+
+        access --> task --> route --> execute --> present
+        route <-->|"Optional retrieval"| store
+        files -->|"Load selected assets"| execute
+    end
+
+    subgraph lan["Another device on the local network"]
+        companion["Optional MCP companion"]
+    end
+    subgraph internet["Internet services"]
+        origin["Model asset hosts"]
+        firebase["Firebase identity and workflow sync"]
+        remote["Network search and connectors"]
+        draft["Authenticated capability drafting<br/>may call Gemini"]
+    end
+
+    origin -.->|"Provisioning"| files
+    access -.->|"Configured identity path"| firebase
+    flows -.->|"Optional workflow sync"| firebase
+    route -.->|"Network-dependent tools"| remote
+    route -.->|"Optional LAN tool call"| companion
+    task -.->|"Separate feature: capability creation"| draft

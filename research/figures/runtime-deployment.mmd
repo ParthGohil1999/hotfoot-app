@@ -1,0 +1,18 @@
+flowchart LR
+    subgraph history["Cactus v2.0.1 — historical design, August 2026"]
+        source["Upstream checkpoint"]
+        cq["CQ conversion and packaging<br/>documented upstream"]
+        bundle["Required runnable bundle<br/>not recovered"]
+        cactus["Swift/Kotlin bridge to C API"]
+        marker["Starter install code<br/>wrote a marker, not weights"]
+        source --> cq --> bundle -.-> cactus
+        marker -.- bundle
+    end
+    subgraph current["ExecuTorch 0.9.3 — later source snapshot, December 2026"]
+        export["torch.export"]
+        lower["Lower and partition for a target backend"]
+        pte["Serialize .pte and package auxiliary assets"]
+        catalog["Wingman catalog resolves and fetches pre-exported variants"]
+        handset["React Native binding invokes the native runtime"]
+        export --> lower --> pte --> catalog --> handset
+    end

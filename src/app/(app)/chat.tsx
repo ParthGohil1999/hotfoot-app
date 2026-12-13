@@ -726,64 +726,87 @@ export default function ChatScreen() {
     }
   }
 
+  async function afterAttachSheetCloses() {
+    Keyboard.dismiss();
+    // The attach UI is a Modal. Presenting Photos/Camera while it is still
+    // dismissing is a no-op on iOS.
+    await new Promise((r) => setTimeout(r, 400));
+  }
+
   async function pickDoc() {
     setAttach(false);
-    const DocumentPicker = await import('expo-document-picker');
-    const res = await DocumentPicker.getDocumentAsync({
-      type: ['text/plain', 'application/pdf', 'audio/*'],
-    });
-    if (res.canceled || !res.assets[0]) return;
-    const asset = res.assets[0];
-    setPendingFiles((prev) => [
-      ...prev,
-      { uri: asset.uri, name: asset.name, mime: asset.mimeType },
-    ]);
-    let body = `Imported file ${asset.name}`;
+    await afterAttachSheetCloses();
     try {
-      body = await new File(asset.uri).text();
-      await ingestText(asset.name, body.slice(0, 20000));
-    } catch {
-      /* audio / PDF */
+      const DocumentPicker = await import('expo-document-picker');
+      const res = await DocumentPicker.getDocumentAsync({
+        type: ['text/plain', 'application/pdf', 'audio/*'],
+      });
+      if (res.canceled || !res.assets[0]) return;
+      const asset = res.assets[0];
+      setPendingFiles((prev) => [
+        ...prev,
+        { uri: asset.uri, name: asset.name, mime: asset.mimeType },
+      ]);
+      try {
+        const body = await new File(asset.uri).text();
+        await ingestText(asset.name, body.slice(0, 20000));
+      } catch {
+        /* audio / PDF */
+      }
+    } catch (e) {
+      Alert.alert('File', e instanceof Error ? e.message : String(e));
     }
   }
 
   async function pickImage(fromCamera: boolean) {
     setAttach(false);
-    const vision =
-      chatPref === CHAT_PREF_AUTO || cardForSlug(chatPref)?.kind === 'vlm';
-    const max = vision ? VLM_MAX_IMAGES : 1;
-    const ImagePicker = await import('expo-image-picker');
-    const opts: import('expo-image-picker').ImagePickerOptions = {
-      mediaTypes: ['images'],
-      quality: 0.85,
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-      allowsMultipleSelection: !fromCamera && max > 1,
-      selectionLimit: max,
-    };
-    const res = fromCamera
-      ? await ImagePicker.launchCameraAsync(opts)
-      : await ImagePicker.launchImageLibraryAsync(opts);
-    if (res.canceled || !res.assets.length) return;
-    const locals: string[] = [];
-    for (const asset of res.assets) {
-      try {
-        locals.push(await prepareEtImage(asset.uri));
-      } catch (e) {
-        Alert.alert('Photo', e instanceof Error ? e.message : String(e));
+    await afterAttachSheetCloses();
+    try {
+      const vision =
+        chatPref === CHAT_PREF_AUTO || cardForSlug(chatPref)?.kind === 'vlm';
+      const max = vision ? VLM_MAX_IMAGES : 1;
+      const ImagePicker = await import('expo-image-picker');
+      if (fromCamera) {
+        const cam = await ImagePicker.requestCameraPermissionsAsync();
+        if (!cam.granted) {
+          Alert.alert('Camera', 'Allow the camera in iOS Settings for Wingman Research.');
+          return;
+        }
       }
-    }
-    if (!locals.length) return;
-    setPendingImages((prev) => {
-      if (max <= 1) return locals.slice(0, 1);
-      return [...prev, ...locals].slice(-max);
-    });
-    for (const [i, local] of locals.entries()) {
-      try {
-        const { ingestImage } = await import('@/lib/rag');
-        await ingestImage(res.assets[i]?.fileName ?? 'photo', local);
-      } catch {
-        /* CLIP optional */
+      const opts: import('expo-image-picker').ImagePickerOptions = {
+        mediaTypes: ['images'],
+        quality: 0.85,
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+        allowsMultipleSelection: !fromCamera && max > 1,
+        selectionLimit: max,
+      };
+      const res = fromCamera
+        ? await ImagePicker.launchCameraAsync(opts)
+        : await ImagePicker.launchImageLibraryAsync(opts);
+      if (res.canceled || !res.assets.length) return;
+      const locals: string[] = [];
+      for (const asset of res.assets) {
+        try {
+          locals.push(await prepareEtImage(asset.uri));
+        } catch (e) {
+          Alert.alert('Photo', e instanceof Error ? e.message : String(e));
+        }
       }
+      if (!locals.length) return;
+      setPendingImages((prev) => {
+        if (max <= 1) return locals.slice(0, 1);
+        return [...prev, ...locals].slice(-max);
+      });
+      for (const [i, local] of locals.entries()) {
+        try {
+          const { ingestImage } = await import('@/lib/rag');
+          await ingestImage(res.assets[i]?.fileName ?? 'photo', local);
+        } catch {
+          /* CLIP optional */
+        }
+      }
+    } catch (e) {
+      Alert.alert('Photo', e instanceof Error ? e.message : String(e));
     }
   }
 

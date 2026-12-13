@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HubFormCard, HubHintRow, HubSectionTitle } from '@/components/hub';
@@ -114,6 +114,18 @@ export default function SettingsScreen() {
             onPress={() => router.push('/(app)/database')}
           />
         </SettingsGroup>
+
+        {process.env.EXPO_PUBLIC_WINGMAN_RESEARCH === '1' && Platform.OS !== 'web' ? (
+          <SettingsGroup title="Research build">
+            <SettingsRow
+              icon="flask-outline"
+              label="Run local model probes"
+              chevron
+              last
+              onPress={() => router.push('/research-probe' as never)}
+            />
+          </SettingsGroup>
+        ) : null}
 
         <SettingsGroup title="Account">
           <SettingsRow icon="mail-outline" label="Email" value={session?.email ?? '—'} />

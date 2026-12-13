@@ -1,0 +1,137 @@
+{
+  "app_engine_captures": {
+    "8bd92da9b0ae03e94942ce50f3ee93ed7d4a429318d6efc852d41163ff649859": {
+      "attempts": [
+        {
+          "outcome": "returned",
+          "path": "requested",
+          "timing": {
+            "native_decode_ms": 26.579,
+            "native_token_count": 5,
+            "native_ttft_ms": 175.208,
+            "prefill_ms": 173.728
+          }
+        }
+      ],
+      "build_id": "eas-6b4977c4",
+      "device_id": "iphone15pro-a",
+      "model_id": "lfm2-5-350m-q",
+      "requested_images": 0,
+      "requested_tools": 0,
+      "session_id": "2026-12-13-s1",
+      "stopped_early": false
+    }
+  },
+  "duplicate_files": 1,
+  "reference_png_sha256": {
+    "blue": "373e6292bc0a482977cde3e45ed9f49dc47e90e14ce3031205b657aeb39a1451",
+    "red": "4a643acbd8b216f3cf74e33ce942314c976e9b8be8f63a4da9b36bd4d79272f8"
+  },
+  "rubric_sha256": "77bf3e969ee9fcf34729f6ec809550a980a0fc8cab0d686f3c3a29b278856c83",
+  "runtime_batches": {
+    "60a2c6a928154949b2777af00fa03d7d47b5e0a818678f253ada40ad35a76d64": {
+      "all_recorded_times_including_wrong": {
+        "latency_ms": {
+          "iqr": 3.2537930011749268,
+          "median": 52.854041039943695,
+          "n": 5,
+          "q1": 50.723791003227234,
+          "q3": 53.97758400440216
+        },
+        "model_load_ms": {
+          "iqr": 0.0,
+          "median": 726.682833969593,
+          "n": 1,
+          "q1": 726.682833969593,
+          "q3": 726.682833969593
+        },
+        "native_ttft_ms": {
+          "iqr": 0.47800000000000153,
+          "median": 33.348,
+          "n": 5,
+          "q1": 33.012,
+          "q3": 33.49
+        },
+        "prefill_ms": {
+          "iqr": 0.47699999999999676,
+          "median": 33.276,
+          "n": 5,
+          "q1": 32.941,
+          "q3": 33.418
+        }
+      },
+      "build_id": "eas-6b4977c4",
+      "condition": "warm",
+      "device_id": "iphone15pro-a",
+      "device_passes": 0,
+      "device_scored": 5,
+      "fixture_id": "arith-01",
+      "model_id": "lfm2-5-350m-q",
+      "n": 5,
+      "network": "offline",
+      "nonterminal_eos_rows_1_based": [],
+      "outcomes": {
+        "wrong": 5
+      },
+      "rubric_exact_matches": 0,
+      "rubric_scored": 5,
+      "session_id": "2026-12-13-s1",
+      "track": "runtime",
+      "workload": "text"
+    },
+    "a3ac706745b6216fe640e8ad5c84e045f7fb9d9371d64a080f50ebf6220af802": {
+      "all_recorded_times_including_wrong": {
+        "latency_ms": {
+          "iqr": 19.15224999189377,
+          "median": 353.51070803403854,
+          "n": 5,
+          "q1": 343.81633299589157,
+          "q3": 362.96858298778534
+        },
+        "model_load_ms": {
+          "iqr": 0.0,
+          "median": 1567.878750026226,
+          "n": 1,
+          "q1": 1567.878750026226,
+          "q3": 1567.878750026226
+        },
+        "native_ttft_ms": {
+          "iqr": 3.6789999999999736,
+          "median": 331.344,
+          "n": 5,
+          "q1": 330.596,
+          "q3": 334.275
+        },
+        "prefill_ms": {
+          "iqr": 1.2559999999999718,
+          "median": 330.592,
+          "n": 5,
+          "q1": 330.084,
+          "q3": 331.34
+        }
+      },
+      "build_id": "eas-6b4977c4",
+      "condition": "warm",
+      "device_id": "iphone15pro-a",
+      "device_passes": 3,
+      "device_scored": 5,
+      "fixture_id": "c404b71f279bfe18d7027730ef1d3c8f92d619110ec23ab6e2b545f6432205da",
+      "model_id": "lfm2-5-vl-450m-q",
+      "n": 5,
+      "network": "offline",
+      "nonterminal_eos_rows_1_based": [
+        2
+      ],
+      "outcomes": {
+        "ok": 3,
+        "wrong": 2
+      },
+      "rubric_exact_matches": null,
+      "rubric_scored": 0,
+      "session_id": "2026-12-13-s2",
+      "track": "runtime",
+      "workload": "vision"
+    }
+  },
+  "scope": "exploratory_only"
+}

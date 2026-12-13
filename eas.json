@@ -15,6 +15,22 @@
     "preview": {
       "distribution": "internal"
     },
+    "research": {
+      "extends": "preview",
+      "environment": "preview",
+      "developmentClient": false,
+      "env": {
+        "WINGMAN_APP_VARIANT": "research",
+        "EXPO_PUBLIC_WINGMAN_RESEARCH": "1"
+      },
+      "ios": {
+        "image": "sdk-57",
+        "buildConfiguration": "Release"
+      },
+      "android": {
+        "image": "sdk-57"
+      }
+    },
     "production": {
       "autoIncrement": true
     }

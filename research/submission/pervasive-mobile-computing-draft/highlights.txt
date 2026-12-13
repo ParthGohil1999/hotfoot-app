@@ -1,0 +1,5 @@
+Ten local model calls returned text on one offline iPhone.
+None of five arithmetic replies contained the correct sum.
+Image replies were scored against the operator label only.
+Prompt egress, energy and carbon footprint were not measured.
+A protocol defines energy per correct answer for later trials.
