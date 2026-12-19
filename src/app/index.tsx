@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -7,6 +7,16 @@ import { useAuth } from '@/lib/auth/session';
 import { getOnboardingModelsComplete } from '@/lib/onboarding/state';
 
 export default function Index() {
+  // Isolated direct-runtime qualification only; never bypass the application route in normal builds.
+  if (Platform.OS !== 'web' &&
+      process.env.EXPO_PUBLIC_WINGMAN_RESEARCH === '1' &&
+      process.env.EXPO_PUBLIC_WINGMAN_RESEARCH_QUALIFICATION === '1') {
+    return <Redirect href={'/research-qualification' as never} />;
+  }
+  return <AppIndex />;
+}
+
+function AppIndex() {
   const { session, ready } = useAuth();
   const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
 

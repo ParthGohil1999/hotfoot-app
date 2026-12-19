@@ -4,7 +4,7 @@ import { localPathForSource } from '@/lib/models/et-fetch';
 import { readNativeTiming, startNativeTiming, summarizeNativeTrace } from './native-timing';
 import { FIXTURES, exactAnswer, firstChunkClock, type Probe, type RunCondition, type RuntimeObservation } from './trials';
 
-type Input = { uri?: string; pcm?: Float32Array; answer?: string };
+type Input = { uri?: string; pcm?: Float32Array; answer?: string; prompt?: string };
 type Prepared = { infer(): Promise<Partial<RuntimeObservation>>; dispose(): void };
 
 function localSources(config: unknown, sizes: Record<string, number>): unknown {
@@ -78,11 +78,12 @@ async function prepare(
         try {
           const output = await model.generate([{
             role: 'user',
-            content: fixture.prompt,
+            content: input.prompt ?? fixture.prompt,
             ...(probe === 'vision' ? { mediaPath: input.uri } : {}),
           }]);
           const elapsed = performance.now() - started;
-          const answer = probe === 'text' ? FIXTURES.text.answer : input.answer;
+          // A parameterized diagnostic is scored independently by the host, not by the legacy fixed-answer rubric.
+          const answer = input.prompt !== undefined ? input.answer : probe === 'text' ? FIXTURES.text.answer : input.answer;
           const quality = !timedOut && answer ? exactAnswer(output, answer) : null;
           return {
             outcome: timedOut ? 'timeout' : !output.trim() ? 'error' : quality === false ? 'wrong' : 'ok',
