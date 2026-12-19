@@ -22,5 +22,5 @@ export function encodeQualificationPayload(raw: string): string {
 }
 
 export function splitQualificationPayload(raw: string): string[] {
-  return encodeQualificationPayload(raw).match(/.{1,768}/g) ?? [];
+  return encodeQualificationPayload(raw).match(/.{1,384}/g) ?? [];
 }

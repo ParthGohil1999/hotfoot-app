@@ -149,7 +149,13 @@ export default function ResearchQualification() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={styles.shell}>
+      <View style={styles.telemetry}>
+        <TextInput testID="bts-status" accessibilityLabel="bts-status" value={status} editable={false} style={styles.telemetryField} />
+        <TextInput testID="bts-count" accessibilityLabel="bts-count" value={String(chunks.length)} editable={false} style={styles.telemetryField} />
+        <TextInput testID="bts-digest" accessibilityLabel="bts-digest" value={digest} editable={false} multiline style={styles.telemetryField} />
+      </View>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.heading}>Direct runtime qualification only</Text>
       <Text style={styles.text}>This isolated test build is not the normal app pathway and produces no confirmatory results.</Text>
       <View style={styles.row}>
@@ -162,18 +168,19 @@ export default function ResearchQualification() {
       <TextInput testID="bts-prompt" accessibilityLabel="bts-prompt" value={prompt} onChangeText={setPrompt} style={styles.input} autoCapitalize="none" autoCorrect={false} editable={!busy} multiline maxLength={1024} />
       <Button title="Provision selected model" testID="bts-provision" accessibilityLabel="bts-provision" onPress={() => void provision()} disabled={busy} />
       <Button title="Run qualification" testID="bts-run" accessibilityLabel="bts-run" onPress={() => void run()} disabled={busy} />
-      <Text testID="bts-status" accessibilityLabel={'bts-status:' + status} style={styles.heading}>{status}</Text>
-      <Text testID="bts-detail" accessibilityLabel="bts-detail" style={styles.text}>{detail}</Text>
-      <Text testID="bts-count" accessibilityLabel="bts-count" style={styles.text}>{chunks.length}</Text>
-      <Text testID="bts-digest" accessibilityLabel="bts-digest" style={styles.text}>{digest}</Text>
+      <TextInput testID="bts-detail" accessibilityLabel="bts-detail" value={detail} editable={false} multiline style={styles.input} />
       {chunks.map((chunk, i) => (
         <TextInput key={i} testID={'bts-export-' + i} accessibilityLabel={'bts-export-' + i} value={chunk} editable={false} multiline style={styles.input} />
       ))}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingTop: 72, gap: 12, backgroundColor: '#0f172a' },
+  shell: { flex: 1, paddingTop: 72, backgroundColor: '#0f172a' },
+  telemetry: { paddingHorizontal: 20, paddingBottom: 6, gap: 4 },
+  telemetryField: { color: '#fff', borderWidth: 1, borderColor: '#94a3b8', padding: 4, minHeight: 28, fontSize: 12 },
+  content: { padding: 20, gap: 12, backgroundColor: '#0f172a' },
   row: { flexDirection: 'row', gap: 8 },
   heading: { color: '#fff', fontSize: 17, fontWeight: 'bold' },
   text: { color: '#fff' },
