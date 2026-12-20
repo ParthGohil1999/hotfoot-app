@@ -21,6 +21,8 @@ type State = 'READY' | 'PROVISIONING' | 'RUNNING' | 'COMPLETE' | 'ERROR';
 type Export = { fixture: string; digest: string; chunks: string[] };
 type Net = { connected: boolean | null; reachable: boolean | null; type: string | null; observed_utc: string };
 type BatchBlock = 1 | 2;
+type Arm = 'connected' | 'provisioned_offline_reported';
+const isDisconnected = (n: Net) => n.connected === false && n.reachable !== true;
 const limits = [
   'direct native runtime, not full application chat workflow',
   'synthetic controlled tasks, not real user workload distribution',
@@ -75,7 +77,7 @@ export default function ResearchBatch() {
   const busy = status === 'PROVISIONING' || status === 'RUNNING';
   const selected = exports[current];
 
-  async function start(selectedBlock: BatchBlock) {
+  async function start(selectedBlock: BatchBlock, arm: Arm = 'connected') {
     if (active.current) return;
     active.current = true;
     const sessionId = 'b' + Crypto.randomUUID().replace(/-/g, '');
@@ -112,6 +114,26 @@ export default function ResearchBatch() {
         if (uri) createdImages.push(uri);
         prepared.set(f.id, {id:f.id, prompt:f.prompt, uri});
       }
+      // The offline arm uses a pre-generation gate AFTER every asset has been provisioned.
+      // No input fixture or model is fetched after this boundary.
+      const offlineGateSamples: Net[] = [];
+      if (arm === 'provisioned_offline_reported') {
+        setDetail('OFFLINE_GATE_READY');
+        console.info('BTS_OFFLINE_GATE_READY ' + sessionId);
+        const deadline = performance.now() + 90000;
+        while (performance.now() < deadline) {
+          const sample = await net();
+          if (!isDisconnected(sample)) offlineGateSamples.length = 0;
+          else offlineGateSamples.push(sample);
+          if (offlineGateSamples.length >= 2) break;
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+        if (offlineGateSamples.length < 2) throw new Error('Offline gate not qualified; no inference started.');
+        console.info('BTS_OFFLINE_GATE_PASSED ' + sessionId);
+      }
+      const inferenceEntry = await net();
+      if (arm === 'provisioned_offline_reported' && !isDisconnected(inferenceEntry))
+        throw new Error('Network returned before inference.');
       const beforeById = new Map<string,Net>();
       setStatus('RUNNING'); setDetail('Running fixed block ' + selectedBlock);
       console.info('BTS_BATCH_BEGIN ' + sessionId + ' ' + selectedBlock + ' ' + BATCH_MANIFEST_SHA256);
@@ -139,6 +161,7 @@ export default function ResearchBatch() {
             device, model: setup[modality], model_digest_status: 'not_independently_verified',
             condition: connected ? 'direct_warm_connected_reported' : 'direct_warm_network_state_unverified',
             network_session_entry: before, network_before: actualBefore, network_after: after,
+            experiment_arm: arm, inference_entry: inferenceEntry, offline_gate_samples: offlineGateSamples,
             runtime: event, comparator, limits,
           };
           const raw = JSON.stringify(record) + '\n';
@@ -155,7 +178,10 @@ export default function ResearchBatch() {
           finished += 1;
           setExports(prior => [...prior, {fixture:f.id,digest,chunks}]);
           setDetail('Finished ' + finished + '/20 records: ' + f.id);
-        }, async id => { beforeById.set(id, await net()); setDetail('Running ' + id + ' (' + finished + '/20)'); });
+          if (arm === 'provisioned_offline_reported' && !isDisconnected(after)) throw new Error('Offline state lost during fixture: ' + f.id);
+        }, async id => { const sample = await net();
+          if (arm === 'provisioned_offline_reported' && !isDisconnected(sample)) throw new Error('Offline state lost before fixture: ' + id);
+          beforeById.set(id, sample); setDetail('Running ' + id + ' (' + finished + '/20)'); });
       }
       if (finished !== 20) throw new Error('Block missing one or more outcome records.');
       const duration = performance.now() - started;
@@ -186,6 +212,10 @@ export default function ResearchBatch() {
           <Button title="Block 1" accessibilityLabel="bts-batch-start-1" testID="bts-batch-start-1" disabled={busy} onPress={() => void start(1)} />
           <Button title="Block 2" accessibilityLabel="bts-batch-start-2" testID="bts-batch-start-2" disabled={busy} onPress={() => void start(2)} />
         </View>
+        <View style={styles.controls}>
+          <Button title="Offline B1" accessibilityLabel="bts-batch-offline-1" testID="bts-batch-offline-1" disabled={busy} onPress={() => void start(1, 'provisioned_offline_reported')} />
+          <Button title="Offline B2" accessibilityLabel="bts-batch-offline-2" testID="bts-batch-offline-2" disabled={busy} onPress={() => void start(2, 'provisioned_offline_reported')} />
+        </View>
         {field('bts-batch-detail',detail,true)}
         <View style={styles.controls}>
           <Button title="Previous" accessibilityLabel="bts-batch-previous" testID="bts-batch-previous" disabled={current<=0} onPress={() => setCurrent(v => Math.max(0,v-1))}/>
@@ -198,7 +228,7 @@ export default function ResearchBatch() {
       </View>
       <ScrollView key={current} testID="bts-batch-export-scroll" accessibilityLabel="bts-batch-export-scroll" contentContainerStyle={styles.export}>
         {selected?.chunks.map((chunk,i) => <TextInput key={i} testID={'bts-batch-export-'+i} accessibilityLabel={'bts-batch-export-'+i} value={chunk} editable={false} multiline style={styles.chunk}/>)}
-        <Text style={styles.text}>Research-only connected direct-runtime batch; outcome records include failures. No full app, energy, or independent privacy measurement.</Text>
+        <Text style={styles.text}>Research-only direct-runtime batch; outcome records include failures. No full app, energy, or independent privacy measurement.</Text>
       </ScrollView>
     </View>
   );
