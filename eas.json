@@ -45,6 +45,15 @@
         "buildType": "apk",
         "image": "sdk-57"
       }
+    },
+    "research-batch": {
+      "extends": "research-qualification",
+      "env": {
+        "WINGMAN_APP_VARIANT": "research",
+        "EXPO_PUBLIC_WINGMAN_RESEARCH": "1",
+        "EXPO_PUBLIC_WINGMAN_RESEARCH_QUALIFICATION": "1",
+        "EXPO_PUBLIC_WINGMAN_RESEARCH_BATCH": "1"
+      }
     }
   },
   "submit": {
