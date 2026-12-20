@@ -1,0 +1,40 @@
+name: BTS BrowserStack catalog preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/beyond-the-signal-qualification]
+    paths: ['.github/workflows/bts-browserstack-catalog.yml']
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    if: github.ref == 'refs/heads/research/beyond-the-signal-qualification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+    steps:
+      - name: Query device inventory without using test minutes
+        run: |
+          python3 - <<'PY'
+          import os, base64, json, urllib.request, urllib.error
+          user=os.environ.get("BROWSERSTACK_USERNAME","")
+          key=os.environ.get("BROWSERSTACK_ACCESS_KEY","")
+          if not user or not key:
+              raise SystemExit("BrowserStack repository secrets missing or inaccessible")
+          auth=base64.b64encode((user+":"+key).encode()).decode()
+          req=urllib.request.Request("https://api-cloud.browserstack.com/app-automate/devices.json",headers={"Authorization":"Basic "+auth,"Accept":"application/json"})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  rows=json.load(resp)
+          except urllib.error.HTTPError as exc:
+              raise SystemExit("Device catalog request failed with HTTP "+str(exc.code))
+          if not isinstance(rows,list):
+              raise SystemExit("Unexpected catalog format")
+          models=sorted({(str(r.get("os","")),str(r.get("device","")),str(r.get("os_version",""))) for r in rows if r.get("realMobile") is True or r.get("real_mobile") is True})
+          print("Catalog authentication succeeded; physical model/OS pairs:",len(models))
+          for m in models:
+              print(" | ".join(m))
+          print("No test sessions requested.")
+          PY
