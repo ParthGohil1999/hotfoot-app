@@ -11,7 +11,7 @@ export default function Index() {
   if (Platform.OS !== 'web' &&
       process.env.EXPO_PUBLIC_WINGMAN_RESEARCH === '1' &&
       process.env.EXPO_PUBLIC_WINGMAN_RESEARCH_QUALIFICATION === '1') {
-    return <Redirect href={'/research-qualification' as never} />;
+    return <Redirect href={(process.env.EXPO_PUBLIC_WINGMAN_RESEARCH_BATCH === '1' ? '/research-batch' : '/research-qualification') as never} />;
   }
   return <AppIndex />;
 }
