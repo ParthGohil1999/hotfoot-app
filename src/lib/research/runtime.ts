@@ -5,7 +5,7 @@ import { readNativeTiming, startNativeTiming, summarizeNativeTrace } from './nat
 import { FIXTURES, exactAnswer, firstChunkClock, type Probe, type RunCondition, type RuntimeObservation } from './trials';
 
 type Input = { uri?: string; pcm?: Float32Array; answer?: string; prompt?: string };
-type Prepared = { infer(): Promise<Partial<RuntimeObservation>>; dispose(): void };
+type Prepared = { infer(inputOverride?: Input): Promise<Partial<RuntimeObservation>>; dispose(): void };
 
 function localSources(config: unknown, sizes: Record<string, number>): unknown {
   if (typeof config === 'string' && /^https?:\/\//i.test(config)) {
@@ -61,7 +61,8 @@ async function prepare(
     }
     return {
       dispose: () => model.delete(),
-      async infer() {
+      async infer(inputOverride?: Input) {
+        const trialInput = inputOverride ?? input;
         let timedOut = false;
         const started = performance.now();
         const clock = firstChunkClock(started, () => performance.now());
@@ -78,12 +79,12 @@ async function prepare(
         try {
           const output = await model.generate([{
             role: 'user',
-            content: input.prompt ?? fixture.prompt,
-            ...(probe === 'vision' ? { mediaPath: input.uri } : {}),
+            content: trialInput.prompt ?? fixture.prompt,
+            ...(probe === 'vision' ? { mediaPath: trialInput.uri } : {}),
           }]);
           const elapsed = performance.now() - started;
           // A parameterized diagnostic is scored independently by the host, not by the legacy fixed-answer rubric.
-          const answer = input.prompt !== undefined ? input.answer : probe === 'text' ? FIXTURES.text.answer : input.answer;
+          const answer = trialInput.prompt !== undefined ? trialInput.answer : probe === 'text' ? FIXTURES.text.answer : trialInput.answer;
           const quality = !timedOut && answer ? exactAnswer(output, answer) : null;
           return {
             outcome: timedOut ? 'timeout' : !output.trim() ? 'error' : quality === false ? 'wrong' : 'ok',
@@ -215,5 +216,96 @@ export async function runRuntimeProbes(
     }
   } finally {
     model.dispose();
+  }
+}
+
+// Expanded benchmark: one loaded model per modality. The SDK receives an
+// explicit single user message for every generation. No previous conversation
+// is passed in. Internal KV-cache reset is not independently verified.
+export type BatchRuntimeInput = { id: string; prompt: string; uri?: string };
+export type BatchRuntimeEvent = {
+  fixture_id: string;
+  observation: RuntimeObservation;
+  asset_bytes_by_source: Record<string, number>;
+  execution_status: 'attempted' | 'not_attempted';
+  reason: string | null;
+  priming: Partial<RuntimeObservation> | null;
+  priming_prompt: string | null;
+  start_utc: string;
+  end_utc: string;
+};
+
+export async function runWarmRuntimeBatch(
+  probe: 'text' | 'vision',
+  items: readonly BatchRuntimeInput[],
+  onRow: (event: BatchRuntimeEvent) => Promise<void>,
+  onBefore?: (id: string) => Promise<void>,
+): Promise<void> {
+  if (!items.length) return;
+  const resources: Record<string, number> = {};
+  const blank: RuntimeObservation = {
+    outcome: 'ok', quality_pass: null, latency_ms: null, model_load_ms: null,
+    js_first_chunk_ms: null, native_ttft_ms: null, native_token_count: null, native_decode_ms: null,
+  };
+  const primePrompt = 'Reply with OK only.';
+  let model: Prepared | undefined;
+  let loadMs: number | null = null;
+  let priming: Partial<RuntimeObservation> | null = null;
+  let blockedReason: string | null = null;
+  let phase: 'preflight' | 'load' | 'inference' = 'preflight';
+  try {
+    try {
+      const card = STARTER_MODELS.find(m => m.slug === FIXTURES[probe].model);
+      const original = card ? resolveEtConfig(card) : null;
+      if (!original || !collectHttpSources(original).length) throw new Error('Cannot resolve model assets.');
+      if (items.some(item => !item.id || !item.prompt || (probe === 'vision' && !item.uri))) {
+        throw new Error('Incomplete fixture input.');
+      }
+      const cfg = localSources(original, resources) as never;
+      phase = 'load';
+      await getInferenceEngine().destroy();
+      const started = performance.now();
+      model = await prepare(probe, cfg, undefined as never, items[0]);
+      loadMs = performance.now() - started;
+      phase = 'inference';
+      // Neutral warm-up prompt; vision reuses the first image only for priming.
+      // Priming never contributes a scored task.
+      priming = await model.infer({ prompt: primePrompt, uri: items[0].uri });
+      if (priming.outcome !== 'ok') blockedReason = 'neutral_priming_failed_' + String(priming.outcome);
+    } catch (error) {
+      blockedReason = phase + '_failed: ' + String(error).slice(0, 512);
+    }
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      await onBefore?.(item.id);
+      const startUtc = new Date().toISOString();
+      let observation: RuntimeObservation;
+      let attempted: 'attempted' | 'not_attempted';
+      let rowReason: string | null = blockedReason;
+      if (blockedReason || !model) {
+        attempted = 'not_attempted';
+        observation = { ...blank, outcome: 'blocked', failure_stage: phase, model_load_ms: i === 0 ? loadMs : null };
+      } else {
+        attempted = 'attempted';
+        const started = performance.now();
+        try {
+          observation = { ...blank, model_load_ms: i === 0 ? loadMs : null, ...await model.infer(item) };
+        } catch (error) {
+          observation = { ...blank, model_load_ms: i === 0 ? loadMs : null,
+            outcome: 'error', failure_stage: 'inference', latency_ms: performance.now() - started };
+          rowReason = String(error).slice(0, 512);
+        }
+        if (observation.outcome === 'error' || observation.outcome === 'timeout') {
+          // Do not assume the shared model is still healthy after failed generation.
+          blockedReason = 'batch_aborted_after_' + observation.outcome;
+        }
+      }
+      await onRow({ fixture_id: item.id, observation, asset_bytes_by_source: { ...resources },
+        execution_status: attempted, reason: rowReason,
+        priming: i === 0 ? priming : null, priming_prompt: i === 0 && priming ? primePrompt : null,
+        start_utc: startUtc, end_utc: new Date().toISOString() });
+    }
+  } finally {
+    model?.dispose();
   }
 }
